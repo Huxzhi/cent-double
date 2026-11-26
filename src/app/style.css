@@ -1,0 +1,123 @@
+@import "tailwindcss";
+
+@theme {
+  --color-page: #f2f5f3;
+  --color-panel: #ffffff;
+  --color-inset: #f3f7f4;
+  --color-line: #dbe5df;
+  --color-control-line: #82988b;
+  --color-soft: #4f635a;
+  --color-ink: #172b23;
+  --color-accent: #196247;
+  --color-on-accent: #ffffff;
+  --color-accent-hover: #124b37;
+  --color-selection: #e3f0e8;
+  --color-caution: #85531e;
+  --color-danger: #a33438;
+  --font-sans: Inter, system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+
+:root {
+  color-scheme: light;
+  background: var(--color-page);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-page: #0e1915;
+    --color-panel: #17251f;
+    --color-inset: #112019;
+    --color-line: #31473c;
+    --color-control-line: #638174;
+    --color-soft: #aac2b5;
+    --color-ink: #edf5ef;
+    --color-accent: #9be9c8;
+    --color-on-accent: #0d251b;
+    --color-accent-hover: #b5f5db;
+    --color-selection: #203c2f;
+    --color-caution: #f4c488;
+    --color-danger: #ffadae;
+  }
+}
+
+body {
+  @apply text-ink antialiased;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-control-line) transparent;
+}
+
+@supports selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+
+  ::-webkit-scrollbar {
+    width: 3px;
+    height: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: var(--color-control-line);
+  }
+
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+
+button, summary, select {
+  cursor: pointer;
+}
+
+button, summary {
+  touch-action: manipulation;
+}
+
+button:disabled, select:disabled {
+  cursor: default;
+}
+
+:focus-visible {
+  @apply outline-2 outline-offset-2 outline-accent;
+}
+
+@layer components {
+  .panel {
+    @apply min-w-0 overflow-hidden rounded-2xl border border-line bg-panel;
+  }
+
+  .control {
+    @apply min-h-11 w-full min-w-0 rounded-lg border border-control-line bg-panel px-3 py-2 text-base text-ink placeholder:text-soft focus:border-accent;
+  }
+
+  .field {
+    @apply grid min-w-0 content-start gap-1.5 text-sm font-medium text-soft;
+  }
+
+  .button {
+    @apply inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-line px-3 py-2 text-sm font-semibold text-ink transition-colors hover:bg-inset active:bg-selection disabled:opacity-45;
+  }
+
+  .button-primary {
+    @apply border-transparent bg-accent text-on-accent hover:bg-accent-hover active:bg-accent-hover;
+  }
+
+  .caption {
+    @apply text-sm leading-relaxed text-soft;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

@@ -1,0 +1,90 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy"
+  content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; worker-src blob:; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<style>
+  html { color-scheme: light dark; }
+  body { margin: 0; font: 14px/1.5 system-ui, sans-serif; overflow-wrap: anywhere; }
+  #widget { display: flow-root; }
+</style>
+<div id="widget"></div>
+<script>
+  const output = document.getElementById("widget");
+  const tags = new Set(("article aside b blockquote br caption code dd details div dl dt em figcaption figure footer h1 h2 h3 h4 h5 h6 header hr i li main mark meter ol p pre progress s section small span strong sub summary sup table tbody td th thead tfoot time tr u ul "
+    + "svg g circle ellipse line path polygon polyline rect text tspan title desc").split(" "));
+  const attributes = new Set(("id class style title role lang dir open colspan rowspan scope datetime value min max low high optimum "
+    + "viewBox preserveAspectRatio width height x y x1 y1 x2 y2 dx dy cx cy r rx ry d points transform fill fill-opacity stroke stroke-width stroke-dasharray stroke-linecap stroke-linejoin opacity text-anchor dominant-baseline").split(" "));
+
+  function render(html, css) {
+    const template = document.createElement("template");
+    template.innerHTML = html;
+    for (const element of template.content.querySelectorAll("*")) {
+      if (!tags.has(element.localName)) {
+        element.remove();
+        continue;
+      }
+      for (const name of element.getAttributeNames()) {
+        if (!attributes.has(name) && !name.startsWith("aria-") && !name.startsWith("data-")) element.removeAttribute(name);
+      }
+    }
+    const style = document.createElement("style");
+    style.textContent = css;
+    output.replaceChildren(style, template.content);
+  }
+
+  window.addEventListener("message", (event) => {
+    if (event.source !== parent || event.data?.type !== "run" || !event.ports[0]) return;
+    const port = event.ports[0];
+    const { script, scope, workerSource } = event.data;
+    const blob = URL.createObjectURL(new Blob([workerSource], { type: "text/javascript" }));
+    let worker;
+    try {
+      worker = new Worker(blob);
+    } catch (error) {
+      port.postMessage({ type: "error", message: String(error) });
+      return;
+    } finally {
+      URL.revokeObjectURL(blob);
+    }
+    let completed = false;
+    const timer = setTimeout(() => finish({ type: "timeout" }), scope.network ? 10000 : 2000);
+    function finish(result) {
+      if (completed) return;
+      completed = true;
+      clearTimeout(timer);
+      worker.terminate();
+      port.postMessage(result);
+    }
+    port.onmessage = ({ data }) => {
+      if (!completed && (data?.type === "fetch-result" || data?.type === "report-result")) worker.postMessage(data);
+    };
+    worker.addEventListener("error", (error) => finish({ type: "error", message: error.message }), { once: true });
+    worker.addEventListener("message", ({ data }) => {
+      if (completed) return;
+      if (data?.type === "fetch") {
+        port.postMessage({ type: "fetch", id: data.id, url: data.url, options: data.options });
+        return;
+      }
+      if (data?.type === "report") {
+        port.postMessage({ type: "report", id: data.id, query: data.query });
+        return;
+      }
+      if (data?.type !== "result" || typeof data.html !== "string" || typeof data.css !== "string" ||
+        data.html.length > 32_768 || data.css.length > 8_192) {
+        finish({ type: "error", message: typeof data?.message === "string" ? data.message.slice(0, 500) : "" });
+        return;
+      }
+      try {
+        render(data.html, data.css);
+        finish({ type: "result", title: data.title, views: data.views, hasMarkup: !!data.html.trim(),
+          chart: data.chart, table: data.table, controls: data.controls, write: data.write });
+      } catch (error) {
+        finish({ type: "error", message: String(error) });
+      }
+    });
+    new ResizeObserver(() => {
+      port.postMessage({ type: "height", height: Math.ceil(output.getBoundingClientRect().height) });
+    }).observe(output);
+    worker.postMessage({ script, scope });
+  }, { once: true });
+</script>

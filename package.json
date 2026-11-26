@@ -1,0 +1,40 @@
+{
+  "name": "cent-double",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.2",
+  "scripts": {
+    "dev": "vite",
+    "check": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node --test src/app/components/amount-expression.test.mjs src/app/store/preference.test.mjs src/data/storage/attachments.test.mjs src/app/components/transactions/editor/transaction-time.test.mjs src/app/components/transactions/editor/account-category-groups.test.mjs src/app/store/dialogs.test.mjs src/app/store/workspace.test.mjs src/data/repository.test.mjs src/data/ledger/ledger.test.mjs src/data/sync/sync.test.mjs src/reports/analysis-periods.test.mjs src/app/components/settings/ledger-widgets/ledger-widgets.test.mjs src/reports/chart.test.mjs src/app/components/transactions/timeline/timeline-days.test.mjs"
+  },
+  "dependencies": {
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
+    "@tanstack/react-virtual": "^3.14.26",
+    "echarts": "^6.1.0",
+    "idb": "^8.0.3",
+    "lucide-react": "^0.468.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "uuid": "^13.0.0",
+    "zod": "^4.1.0",
+    "zustand": "^5.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "fake-indexeddb": "^6.2.8",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5.9.0",
+    "vite": "^7.0.0",
+    "vite-plugin-pwa": "^1.0.0"
+  }
+}

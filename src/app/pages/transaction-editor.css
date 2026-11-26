@@ -1,0 +1,6 @@
+@media (min-width: 30rem) and (max-height: 28rem) {
+  .transaction-quick-keypad {
+    max-width: 36rem;
+  }
+
+}
