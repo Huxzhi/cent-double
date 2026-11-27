@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ImagePlus, ImageOff, LoaderCircle, X } from "lucide-react";
 import type { Attachment } from "@/domain/attachment";
-import type { LedgerData } from "@/data";
 import { imageMimeTypes } from "@/domain/attachment";
-import { useLedger, useLedgerQuery } from "@/app/store/ledger";
+import { useLedgerApp, useLedgerQuery } from "@/app/store/ledger";
 import { defineDialog } from "@/app/store/dialogs";
 import type { DialogProps } from "@/app/store/dialogs";
 import { PopupLayout, usePopup } from "@/app/layout/popup-layout";
@@ -52,12 +51,13 @@ function AttachmentGallery({ ids, drafts, onRemove, disabled }: AttachmentSelect
   disabled?: boolean;
 }) {
   const { t } = useIntl();
+  const app = useLedgerApp();
   const storedIds = ids.filter((id) => !drafts.some((draft) => draft.id === id));
   const key = JSON.stringify(storedIds);
-  const load = useCallback(async (app: Pick<LedgerData, "readAttachment">) => {
+  const load = useCallback(async () => {
     const keys = JSON.parse(key) as string[];
-    return Promise.all(keys.map((id) => app.readAttachment(id)));
-  }, [key]);
+    return Promise.all(keys.map((id) => app.attachments.get(id)));
+  }, [app, key]);
   const query = useLedgerQuery(storedIds.length ? load : undefined);
   const stored = new Map(query.data?.filter((image): image is Attachment => !!image).map((image) => [image.id, image]));
   return <div className="grid min-w-0 gap-2" aria-busy={query.loading}>
@@ -82,7 +82,7 @@ function AttachmentGallery({ ids, drafts, onRemove, disabled }: AttachmentSelect
 
 function AttachmentPicker({ params, dialog }: DialogProps<AttachmentSelection, AttachmentSelection>) {
   const { t } = useIntl();
-  const { actions } = useLedger();
+  const app = useLedgerApp();
   const [selection, setSelection] = useState(params);
   const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState("");
@@ -92,7 +92,7 @@ function AttachmentPicker({ params, dialog }: DialogProps<AttachmentSelection, A
     setError("");
     setPreparing(true);
     try {
-      const images = await actions.prepareImageAttachments(files);
+      const images = await app.attachments.prepare(files);
       if (dialog.isActive()) setSelection((current) => ({
         ids: [...current.ids, ...images.map(({ id }) => id)], drafts: [...current.drafts, ...images],
       }));

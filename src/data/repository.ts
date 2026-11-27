@@ -10,36 +10,53 @@ import { transactionQuerySchema } from "../domain/transaction-query";
 import type { TransactionPage, TransactionQuery } from "../domain/transaction-query";
 import type { TransactionKind } from "../domain/transaction";
 import type { DavConfig } from "../domain/webdav-config";
+import type { Attachment } from "../domain/attachment";
+import type { TransactionAction } from "../domain/transaction-action";
+import type { TransactionProjection } from "../domain/transaction-projection";
 import type { MetaEdit, OpenBook } from "./storage/store";
 import { emptyMeta, groupMetadata } from "./storage/meta";
+import { prepareImageAttachments } from "./storage/attachments";
 import { syncBook } from "./sync/sync-book";
 import { createDav } from "./sync/webdav";
 
 export interface Repository {
-  readonly name: string;
-  readonly events: EventTarget;
-  readonly getSnapshot: () => RepositorySnapshot;
+  readonly book: {
+    get: () => RepositorySnapshot;
+    open(): Promise<void>;
+    close(): void;
+  };
+  readonly meta: {
+    get(type: string): MetaRecords;
+    save(type: string, key: string, edit: MetaEdit): Promise<void>;
+    insertMissing: OpenBook["insertMissingMeta"];
+  };
+  readonly events: {
+    append(change: TransactionAction, options?: { expected?: TransactionProjection; attachments?: readonly Attachment[] }): Promise<void>;
+  };
+  readonly transactions: {
+    get: OpenBook["readTransaction"];
+    query(query?: TransactionQuery): Promise<TransactionPage>;
+    dates: OpenBook["readTransactionDates"];
+    queryReport: OpenBook["readReportTransactions"];
+    search: OpenBook["searchTransactions"];
+  };
+  readonly attachments: {
+    get: OpenBook["readAttachment"];
+    prepare: typeof prepareImageAttachments;
+  };
+  readonly sync: {
+    testConnection(config: DavConfig): Promise<void>;
+    run(config: DavConfig): Promise<void>;
+    subscribeLog(append: (log: RepositoryLog) => void): () => void;
+  };
   readonly subscribe: (listener: () => void) => () => void;
-  getMeta(type: string): MetaRecords;
-  open(): Promise<void>;
-  queryTransactions(query?: TransactionQuery): Promise<TransactionPage>;
-  readTransaction: OpenBook["readTransaction"];
-  readTransactionDates: OpenBook["readTransactionDates"];
-  readReportTransactions: OpenBook["readReportTransactions"];
-  searchTransactions: OpenBook["searchTransactions"];
-  save: (...args: Parameters<OpenBook["save"]>) => Promise<void>;
-  readAttachment: OpenBook["readAttachment"];
-  updateMeta(type: string, key: string, edit: MetaEdit): Promise<void>;
-  insertMissingMeta: OpenBook["insertMissingMeta"];
-  testConnection(config: DavConfig): Promise<void>;
-  sync(config: DavConfig): Promise<void>;
-  close(): void;
 }
 
 interface Session {
   book: OpenBook;
   channel?: BroadcastChannel;
-  readVersion: number;
+  reading?: Promise<void>;
+  transactionVersion: number;
   running: boolean;
 }
 
@@ -54,7 +71,7 @@ export function createRepository(input: string, openStore = openBook): Repositor
   const name = input.trim();
   const events = new EventTarget();
   const closed: RepositorySnapshot = {
-    name, status: "closed", view: emptyView, operation: null, error: "",
+    name, status: "closed", view: emptyView, transactionVersion: 0, operation: null, error: "",
   };
   let snapshot = closed;
   let metadata = emptyMetadata;
@@ -78,21 +95,27 @@ export function createRepository(input: string, openStore = openBook): Repositor
     current.book.close();
   }
 
-  async function read(current: Session) {
-    const version = ++current.readVersion;
-    const { view, meta } = await current.book.readView();
-    if (session !== current || version !== current.readVersion) return;
-    metadata = groupMetadata(meta, metadata);
-    publish({ ...snapshot, view, error: "" });
+  function read(current: Session) {
+    const transactionVersion = current.transactionVersion;
+    async function load() {
+      if (session !== current) return;
+      const { view, meta } = await current.book.readView();
+      if (session !== current) return;
+      metadata = groupMetadata(meta, metadata);
+      publish({ ...snapshot, view, transactionVersion, error: "" });
+    }
+    // Reads publish in request order, including changes received while opening.
+    return current.reading = current.reading ? current.reading.then(load, load) : load();
   }
 
-  async function refresh(current: Session, broadcast: boolean) {
+  async function refresh(current: Session, change: "meta" | "changed", broadcast: boolean) {
+    if (change === "changed") current.transactionVersion++;
     try {
       if (session === current) await read(current);
     } catch (error) {
       if (session === current) publish({ ...snapshot, error: errorMessage(error) });
     } finally {
-      if (broadcast) current.channel?.postMessage("changed");
+      if (broadcast) current.channel?.postMessage(change);
     }
   }
 
@@ -108,11 +131,13 @@ export function createRepository(input: string, openStore = openBook): Repositor
           book.close();
           return;
         }
-        const current: Session = { book, readVersion: 0, running: false };
+        const current: Session = { book, transactionVersion: 0, running: false };
         session = current;
         if (typeof BroadcastChannel !== "undefined") {
           current.channel = new BroadcastChannel(`cent-double:book:${book.name}`);
-          current.channel.onmessage = () => { void refresh(current, false); };
+          current.channel.onmessage = ({ data }) => {
+            if (data === "meta" || data === "changed") void refresh(current, data, false);
+          };
         }
         await read(current);
         if (session === current) publish({ ...snapshot, status: "ready" });
@@ -156,67 +181,83 @@ export function createRepository(input: string, openStore = openBook): Repositor
   }
 
   return {
-    name,
-    events,
-    getSnapshot: () => snapshot,
-    getMeta: (type) => metadata.get(type) ?? emptyMeta,
     subscribe(listener) {
       const notify = () => listener();
       events.addEventListener("change", notify);
       return () => events.removeEventListener("change", notify);
     },
-    open,
-    async queryTransactions(query = {}) { return currentBook().queryTransactions(transactionQuerySchema.parse(query)); },
-    async readTransaction(id) { return currentBook().readTransaction(id); },
-    async readAttachment(id) { return currentBook().readAttachment(id); },
-    async readTransactionDates() { return currentBook().readTransactionDates(); },
-    async readReportTransactions(filters: TransactionRange) { return currentBook().readReportTransactions(transactionRangeSchema.parse(filters)); },
-    async searchTransactions(keyword: string, matchingKinds: readonly TransactionKind[]) {
-      return currentBook().searchTransactions(keyword, matchingKinds);
+    book: {
+      get: () => snapshot,
+      open,
+      close() {
+        ++generation;
+        opening = undefined;
+        const previous = session;
+        session = undefined;
+        metadata = emptyMetadata;
+        if (previous && !previous.running) dispose(previous);
+        publish(closed);
+      },
     },
-    close() {
-      ++generation;
-      opening = undefined;
-      const previous = session;
-      session = undefined;
-      metadata = emptyMetadata;
-      if (previous && !previous.running) dispose(previous);
-      publish(closed);
+    meta: {
+      get: (type) => metadata.get(type) ?? emptyMeta,
+      save: (type, key, edit) => run("save", async (current) => {
+        await current.book.updateMeta(type, key, edit);
+        await refresh(current, "meta", true);
+      }),
+      insertMissing: (type, records, options) => run("save", async (current) => {
+        const added = await current.book.insertMissingMeta(type, records, options);
+        await refresh(current, "meta", added > 0);
+        return added;
+      }),
     },
-    save: (change, expected, attachments) => run("save", async (current) => {
-      await current.book.save(change, expected, attachments);
-      await refresh(current, true);
-    }),
-    updateMeta: (type, key, edit) => run("save", async (current) => {
-      await current.book.updateMeta(type, key, edit);
-      await refresh(current, true);
-    }),
-    insertMissingMeta: (type, records, options) => run("save", async (current) => {
-      const added = await current.book.insertMissingMeta(type, records, options);
-      await refresh(current, added > 0);
-      return added;
-    }),
-    testConnection: (config) => run("test", async (current) => {
-      const log = logFor(current);
-      try {
-        const dav = createDav(config, current.book.name, log);
-        await dav.test();
-        log("Connection test complete", { parent: dav.root, ledgerDirectory: dav.directory }, "success");
-      } catch (error) {
-        log("Connection test failed", { message: errorMessage(error) }, "error");
-        throw error;
-      }
-    }),
-    sync: (config) => run("sync", async (current) => {
-      const log = logFor(current);
-      try {
-        await syncBook(current.book, createDav(config, current.book.name, log), log);
-      } catch (error) {
-        log("Sync stopped", { message: errorMessage(error) }, "error");
-        throw error;
-      } finally {
-        await refresh(current, true);
-      }
-    }),
+    events: {
+      append: (change, { expected, attachments } = {}) => run("save", async (current) => {
+        await current.book.save(change, expected, attachments);
+        await refresh(current, "changed", true);
+      }),
+    },
+    transactions: {
+      async query(query = {}) { return currentBook().queryTransactions(transactionQuerySchema.parse(query)); },
+      async get(id) { return currentBook().readTransaction(id); },
+      async dates() { return currentBook().readTransactionDates(); },
+      async queryReport(filters: TransactionRange) { return currentBook().readReportTransactions(transactionRangeSchema.parse(filters)); },
+      async search(keyword: string, matchingKinds: readonly TransactionKind[]) {
+        return currentBook().searchTransactions(keyword, matchingKinds);
+      },
+    },
+    attachments: {
+      async get(id) { return currentBook().readAttachment(id); },
+      prepare: prepareImageAttachments,
+    },
+    sync: {
+      subscribeLog(append) {
+        const notify: EventListener = (event) => append((event as CustomEvent<RepositoryLog>).detail);
+        events.addEventListener("sync-log", notify);
+        return () => events.removeEventListener("sync-log", notify);
+      },
+      testConnection: (config) => run("test", async (current) => {
+        const log = logFor(current);
+        try {
+          const dav = createDav(config, current.book.name, log);
+          await dav.test();
+          log("Connection test complete", { parent: dav.root, ledgerDirectory: dav.directory }, "success");
+        } catch (error) {
+          log("Connection test failed", { message: errorMessage(error) }, "error");
+          throw error;
+        }
+      }),
+      run: (config) => run("sync", async (current) => {
+        const log = logFor(current);
+        try {
+          await syncBook(current.book, createDav(config, current.book.name, log), log);
+        } catch (error) {
+          log("Sync stopped", { message: errorMessage(error) }, "error");
+          throw error;
+        } finally {
+          await refresh(current, "changed", true);
+        }
+      }),
+    },
   };
 }

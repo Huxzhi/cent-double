@@ -2,8 +2,7 @@ import { useCallback, useEffect, useMemo } from "react";
 import type { RefObject } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { Wallet } from "lucide-react";
-import { useBookMeta, useLedgerQuery } from "@/app/store/ledger";
-import type { LedgerData } from "@/data";
+import { useBookMeta, useLedgerApp, useLedgerQuery } from "@/app/store/ledger";
 import { useIntl } from "@/app/locale";
 import type { LedgerView } from "@/domain/ledger-view";
 import type { TransactionProjection } from "@/domain/transaction-projection";
@@ -31,6 +30,7 @@ export function TransactionPanel({
   ledger, transactions, ready, accountKey, hiddenCurrency, error, hasMore, loadingMore, loadMoreError, loadMore, scrollRef,
 }: Props) {
   const { locale, t } = useIntl();
+  const app = useLedgerApp();
   const todayKey = localDay(new Date());
   const formatDate = useMemo(() => timelineDateFormatter(locale, todayKey), [locale, todayKey]);
   const numberFormatter = useMemo(() => new Intl.NumberFormat(locale), [locale]);
@@ -42,8 +42,8 @@ export function TransactionPanel({
     return { from: dates[0], to: dates.at(-1) };
   }, [transactions]);
   // Query complete days: a transaction page may stop in the middle of a day.
-  const loadDays = useCallback((app: Pick<LedgerData, "readReportTransactions">) =>
-    app.readReportTransactions({ accountKey, from, to }), [accountKey, from, to]);
+  const loadDays = useCallback(() =>
+    app.transactions.queryReport({ accountKey, from, to }), [app, accountKey, from, to]);
   const dailyQuery = useLedgerQuery(hasMore && from ? loadDays : undefined);
   const dailyTotals = useMemo(() => summarizeTimelineDays(
     hasMore ? dailyQuery.data ?? [] : transactions, accountOptions,

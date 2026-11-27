@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
-import type { LedgerData } from "@/data";
 import { useBookMeta, useLedger, useLedgerQuery } from "@/app/store/ledger";
 import { defineDialog } from "@/app/store/dialogs";
 import type { DialogProps } from "@/app/store/dialogs";
@@ -13,13 +12,13 @@ import { TransactionAttachments } from "../transaction-attachments";
 
 function TransactionPreview({ params: { rowId }, dialog }: DialogProps<{ rowId: string }, { removed: true }>) {
   const { t } = useIntl();
-  const { data, actions } = useLedger();
+  const { data, app } = useLedger();
   const tags = useBookMeta("tags");
   const tagNames = new Map(tags.map(({ key, name }) => [key, name]));
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const [removing, setRemoving] = useState(false);
-  const load = useCallback((app: Pick<LedgerData, "readTransaction">) => app.readTransaction(rowId), [rowId]);
+  const load = useCallback(() => app.transactions.get(rowId), [app, rowId]);
   const query = useLedgerQuery(load);
   const row = query.data;
   const busy = removing || data.operation !== null;
@@ -45,7 +44,7 @@ function TransactionPreview({ params: { rowId }, dialog }: DialogProps<{ rowId: 
     setError("");
     setRemoving(true);
     try {
-      await actions.deleteTransaction(row);
+      await app.events.append({ action: "remove", payload: { transactionId: row.id } }, { expected: row });
       dialog.resolve({ removed: true });
     } catch (failure) {
       if (dialog.isActive()) setError(failure instanceof Error ? failure.message : String(failure));

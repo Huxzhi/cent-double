@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
-import type { LedgerData } from "@/data";
 import { kinds } from "@/domain/transaction";
 import { useIntl } from "@/app/locale";
-import { useLedgerQuery } from "@/app/store/ledger";
+import { useLedgerApp, useLedgerQuery } from "@/app/store/ledger";
 import { PopupLayout } from "@/app/layout/popup-layout";
 import { PostingList } from "../components/transactions/posting-list";
 import { defineDialog } from "../store/dialogs";
 
 export function SearchPage() {
   const { t } = useIntl();
+  const app = useLedgerApp();
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState({ text: "", composing: false });
   const [settledQuery, setSettledQuery] = useState<typeof query>();
@@ -23,8 +23,8 @@ export function SearchPage() {
   }, [query, normalized]);
 
   const matchingKinds = kinds.filter((kind) => t(kind).toLowerCase().includes(keyword)).join(",");
-  const load = useCallback((app: Pick<LedgerData, "searchTransactions">) =>
-    app.searchTransactions(keyword, kinds.filter((kind) => matchingKinds.split(",").includes(kind))), [keyword, matchingKinds]);
+  const load = useCallback(() =>
+    app.transactions.search(keyword, kinds.filter((kind) => matchingKinds.split(",").includes(kind))), [app, keyword, matchingKinds]);
   const { data, error, loading } = useLedgerQuery(keyword ? load : undefined);
   const results = data?.transactions ?? [];
   const count = data?.matches.size ?? 0;

@@ -4,7 +4,7 @@ import { v7 } from "uuid";
 import type { AccountType, EntryAccount } from "@/domain/account";
 import { accountTypes } from "@/domain/account";
 import { useIntl } from "@/app/locale";
-import { defaultAccountType } from "@/app/store/accounts";
+import { defaultAccountType, saveAccount } from "@/app/store/accounts";
 import { useBookMeta, useLedger } from "@/app/store/ledger";
 import { defineDialog } from "@/app/store/dialogs";
 import type { DialogProps } from "@/app/store/dialogs";
@@ -14,7 +14,7 @@ import { AccountIconPicker } from "./account-icon-picker";
 
 function AccountEditor({ params: { account }, dialog }: DialogProps<{ account: EntryAccount | null }, EntryAccount>) {
   const accounts = useBookMeta("accounts");
-  const { data, actions } = useLedger();
+  const { data, app } = useLedger();
   const [saving, setSaving] = useState(false);
   const busy = saving || data.operation !== null;
   const { t } = useIntl();
@@ -48,7 +48,7 @@ function AccountEditor({ params: { account }, dialog }: DialogProps<{ account: E
         parentKey: parentKey || undefined,
         archived,
       };
-      await actions.saveAccount(next);
+      await saveAccount(app.meta, next);
       dialog.resolve(next);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure));

@@ -1,6 +1,6 @@
 # 代码导航与用例
 
-[应用入口](../src/main.tsx)在渲染 React 前启动 [账本数据源](../src/data/ledger-source.ts)。数据源打开当前账本、挂载 `window.centDouble`，并向 [账本 Store](../src/app/store/ledger.tsx)提供同一账本实例。`data` 和 `app` 共用的类型与校验放在 [`src/domain/`](../src/domain/)。专用类型跟随各自模块。
+[应用入口](../src/main.tsx)创建当前账本的 [Repository](../src/data/repository.ts)，将同一实例提供给 [React](../src/app/store/ledger.tsx) 和 `window.APP` 的只读接口。`data` 和 `app` 共用的类型与校验放在 [`src/domain/`](../src/domain/)。专用类型跟随各自模块。
 
 ## 目录分组
 
@@ -34,7 +34,7 @@ src/
         widgets/              小组件脚本编辑与示例
   domain/                     共享数据类型、格式校验和账务规则，每种类型一个文件
   data/
-    ledger-source.ts          当前账本生命周期和页面脚本 API
+    repository.ts             按业务分组的账本读写接口、订阅和跨页面通知
     ledger/                   预设账户落库、远端事件格式、事件压缩和投影
     storage/                  本机账本接口、IndexedDB 表、索引和原始元数据分组
     sync/                     分块同步、版本确认和 WebDAV
@@ -47,7 +47,7 @@ src/
 
 | 要改什么 | 先看哪里 | 用例从哪里找 |
 | --- | --- | --- |
-| 启动、切换账本与挂载页面 API | [应用入口](../src/main.tsx)、[账本数据源](../src/data/ledger-source.ts) | 下方「本机浏览器验收」 |
+| 启动、切换账本与挂载页面 API | [应用入口](../src/main.tsx)、[Repository](../src/data/repository.ts) | 下方「本机浏览器验收」 |
 | 账本订阅、跨标签页通知 | [账本 Store](../src/app/store/ledger.tsx)、[Repository](../src/data/repository.ts) | [Repository 用例](../src/data/repository.test.mjs) |
 | 按分类读取、订阅与同步元数据 | [账本 Store](../src/app/store/ledger.tsx)、[原始分组](../src/data/storage/meta.ts)、[同步下载](../src/data/sync/download.ts) | [Repository 用例](../src/data/repository.test.mjs)、[同步用例](../src/data/sync/sync.test.mjs) |
 | 交易字段、金额精度、逐币种平衡 | [交易](../src/domain/transaction.ts)、[分录](../src/domain/posting.ts)、[交易操作](../src/domain/transaction-action.ts) | [账务用例](../src/data/ledger/ledger.test.mjs) |
@@ -131,7 +131,7 @@ if (result.status === "confirmed") console.log(result.value.transactionId);
 
 ## 账本 Store 怎么用
 
-`LedgerProvider` 订阅数据源的当前账本。入口把切换动作交给数据源，并把账本名写入本机偏好。页面通过 `useLedger()` 取得 `{ data, actions }`。`data` 提供账本状态和待确认信息。`actions` 包含切换账本、保存和删除交易、保存元数据、测试连接和同步。
+`LedgerProvider` 接收当前账本的 Repository。选中的账本名保存在本机偏好中，应用入口据此打开账本。`useLedgerApp()` 取得按 `book`、`meta`、`events`、`transactions`、`attachments` 和 `sync` 分组的接口。`useLedger()` 还订阅账本状态和待确认信息。编辑和删除交易都调用 `app.events.append()`，查询走 `app.transactions`。
 
 同步网址、用户名和密码复用 `usePreference` 的 Zustand persist，和界面语言一起保存在 `localStorage` 的 `cent-double:preferences` 项中。网址沿用按账本保存的 `roots`，用户名、密码保存在对应账本的 `syncCredentials`。输入凭据即保存，不需要先测试或同步；刷新、重新打开同步设置或切换账本时恢复对应值，清空字段也立即保存。旧偏好没有凭据字段时默认使用空配置，原网址继续保留。密码不做裁剪；这些本机配置不写入账本元数据或同步日志。
 
@@ -145,19 +145,20 @@ function LedgerStatus() {
 }
 ```
 
-`useTransactionPages(accountKey)` 首次查询最近 200 笔，虚拟列表接近末尾时续读。预览按 ID 读取，分析按所选范围查询，搜索按关键字查询。React 通过 `useSyncExternalStore` 监听账本变化并刷新当前查询，流水从第一页重新读取。
+`useTransactionPages(accountKey)` 首次查询最近 200 笔，虚拟列表接近末尾时续读。预览按 ID 读取，分析按所选范围查询，搜索按关键字查询。交易写入或同步后，Repository 更新查询版本。本页收到通知后重查交易，其他页面通过同账本的 `BroadcastChannel` 得到同样的通知。元数据保存则刷新分类读取，避免重查流水。切换账本或筛选时，查询只采用当前请求的结果。
 
 `useBookMeta(type)` 订阅对应的元数据分类。分类的内容相同时保留原引用。账户、币种等共用格式从 `domain` 读取。小组件、分析视图、筛选和标签展示各自在前端 Store 定义格式，数据层只处理原始记录。
 
 ## 页面脚本怎么用
 
-`window.centDouble` 提供当前账本的只读交易查询。数据源在 React 渲染前挂载接口，查询会等待数据库打开。切换账本后从 `window.centDouble` 取新接口。
+`window.APP` 提供当前账本的只读查询和变更通知。查询等待数据库打开。订阅的回调收到通知后按需重查，`subscribe()` 返回取消订阅函数。切换账本后从 `window.APP` 重新获取接口并订阅。已有脚本仍可使用 `window.centDouble.queryTransactions()`。
 
 ```js
 const filter = { accountKey: "bank", currency: "CNY", limit: 50 };
-const first = await window.centDouble.queryTransactions(filter);
+const accounts = await window.APP.meta.get("accounts");
+const first = await window.APP.transactions.query(filter);
 if (first.nextCursor) {
-  const next = await window.centDouble.queryTransactions({ ...filter, cursor: first.nextCursor });
+  const next = await window.APP.transactions.query({ ...filter, cursor: first.nextCursor });
   console.log(next.transactions);
 }
 ```

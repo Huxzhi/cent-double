@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { v7 } from "uuid";
-import { useBookMeta, useLedger } from "@/app/store/ledger";
+import { useBookMeta, useLedgerApp } from "@/app/store/ledger";
 import { defineDialog } from "@/app/store/dialogs";
 import type { DialogProps } from "@/app/store/dialogs";
 import type { EntryAccount } from "@/domain/account";
@@ -40,7 +40,7 @@ function postingFields(postings: readonly Posting[]) {
 }
 
 export function TransactionEditorPage({ params: { row }, dialog }: EditorProps) {
-  const { actions } = useLedger();
+  const app = useLedgerApp();
   const currencies = useBookMeta("currency");
   const accountOptions = useBookMeta("accounts");
   const knownTags = useBookMeta("tags");
@@ -167,7 +167,7 @@ export function TransactionEditorPage({ params: { row }, dialog }: EditorProps) 
           ...(row?.relatedTransactionIds ? { relatedTransactionIds: row.relatedTransactionIds } : {}),
         },
       };
-      await actions.saveTransaction(change, row, draftAttachments);
+      await app.events.append(change, { expected: row, attachments: draftAttachments });
       dialog.resolve({ transactionId: change.payload.transactionId });
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure));

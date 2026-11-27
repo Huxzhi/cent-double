@@ -57,7 +57,7 @@ function ActiveScript({ title, script, header, transactions, accounts, renderOut
   ScriptProps & { header: WidgetScriptHeader; view: WidgetView; onToggle: () => void }) {
   const { locale, t } = useIntl();
   const tags = useBookMeta("tags");
-  const { data, actions } = useLedger();
+  const { data, app } = useLedger();
   const target = useRef<HTMLDivElement>(null);
   const writeTarget = useRef<HTMLDivElement>(null);
   const stopWrite = useRef<() => void>(undefined);
@@ -113,7 +113,7 @@ function ActiveScript({ title, script, header, transactions, accounts, renderOut
         setWriteStatus({ error: t("widgetScriptWriteOutsideScope") });
         return;
       }
-      void actions.saveTransaction(change, expected).then(
+      void app.events.append(change, { expected }).then(
         () => setWriteStatus({ saved: true }),
         (error: unknown) => setWriteStatus({ error: error instanceof Error ? error.message : String(error) }),
       );

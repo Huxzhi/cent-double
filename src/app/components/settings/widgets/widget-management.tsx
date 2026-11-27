@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Copy, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useBookMeta, useLedger } from "@/app/store/ledger";
-import { isBuiltInWidget } from "@/app/store/widget";
+import { deleteWidget, isBuiltInWidget, restoreDefaultWidgets } from "@/app/store/widget";
 import type { LedgerWidget } from "@/app/store/widget";
 import { useIntl } from "@/app/locale";
 import { readWidgetScript } from "@/app/store/widget-script";
@@ -12,7 +12,7 @@ import { WidgetEditorDialog } from "./widget-editor";
 import type { WidgetEditorState } from "./widget-editor";
 
 export function WidgetManagement() {
-  const { data, actions } = useLedger();
+  const { data, app } = useLedger();
   const book = data.name;
   const busy = data.status !== "ready" || data.operation !== null;
   const popup = usePopup();
@@ -29,7 +29,7 @@ export function WidgetManagement() {
   async function restore() {
     setNotice(undefined);
     try {
-      const added = await actions.restoreDefaultWidgets();
+      const added = await restoreDefaultWidgets(app.meta, t);
       setNotice({ message: t(added ? "widgetDefaultsRestored" : "widgetDefaultsPresent") });
     } catch (failure) {
       setNotice({ message: failure instanceof Error ? failure.message : String(failure), error: true });
@@ -43,7 +43,7 @@ export function WidgetManagement() {
     if (result.status !== "confirmed" || !popup.isActive()) return;
     setNotice(undefined);
     try {
-      await actions.deleteWidget(widget.key);
+      await deleteWidget(app.meta, widget.key);
       setNotice({ message: t("widgetRemoved") });
     } catch (failure) {
       setNotice({ message: failure instanceof Error ? failure.message : String(failure), error: true });

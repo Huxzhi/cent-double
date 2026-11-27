@@ -13,7 +13,7 @@ test("分析 Store 提供内置视图和默认周期，并校验视图和顺序�
   assert.deepEqual(readAnalysis({ "@order": ["overview", "overview"], future: { widgets: [] } }), { views: [], order: [] });
   const records = {};
   const repository = {
-    async updateMeta(type, key, edit) {
+    async save(type, key, edit) {
       assert.equal(type, "analysis");
       records[key] = edit(records);
     },

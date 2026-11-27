@@ -1,11 +1,10 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ListOrdered, Pencil, Plus } from "lucide-react";
 import { v7 } from "uuid";
-import type { LedgerData } from "@/data";
 import { useIntl } from "@/app/locale";
 import { analysisViewChoices, analysisWidgetId, defaultAnalysisPeriod, defaultCustomAnalysisPeriod } from "@/app/store/analysis";
 import type { AnalysisPeriod, AnalysisView } from "@/app/store/analysis";
-import { useBookMeta, useLedgerQuery } from "@/app/store/ledger";
+import { useBookMeta, useLedgerApp, useLedgerQuery } from "@/app/store/ledger";
 import { accountLabel } from "../accounts/account-labels";
 import { ReportBlockContent, reportBlockLabels } from "../report/report-block";
 import { blockUsesPostings, filterReportTransactions, summarizeReport } from "../../reports/report-data";
@@ -27,10 +26,9 @@ interface Props {
   busy: boolean;
 }
 
-const loadDates = (app: Pick<LedgerData, "readTransactionDates">) => app.readTransactionDates();
-
 export function AnalysisPage({ enabled, ready, busy }: Props) {
   const { locale, t } = useIntl();
+  const app = useLedgerApp();
   const analysis = useBookMeta("analysis");
   const widgets = useBookMeta("widget");
   const accounts = useBookMeta("accounts");
@@ -39,7 +37,7 @@ export function AnalysisPage({ enabled, ready, busy }: Props) {
   const [periodOverride, setPeriod] = useState<AnalysisPeriod>();
   const [customPeriod, setCustomPeriod] = useState<Extract<AnalysisPeriod, { unit: "custom" }>>(defaultCustomAnalysisPeriod);
   const activeButton = useRef<HTMLButtonElement>(null);
-  const dateQuery = useLedgerQuery(enabled ? loadDates : undefined);
+  const dateQuery = useLedgerQuery(enabled ? app.transactions.dates : undefined);
   const views = analysisViewChoices(analysis, t);
   const active = views.find(({ key }) => key === activeKey) ?? views[0];
   const view = active.config;
@@ -53,7 +51,7 @@ export function AnalysisPage({ enabled, ready, busy }: Props) {
   const hasWidgets = visible.length > 0;
   const collectAmounts = visible.some(({ type, key }) => type === "block" && blockUsesPostings(key));
   const invalidRange = !!(from && to && from > to);
-  const loadReport = useCallback((app: Pick<LedgerData, "readReportTransactions">) => app.readReportTransactions(filters), [filters]);
+  const loadReport = useCallback(() => app.transactions.queryReport(filters), [app, filters]);
   const report = useLedgerQuery(enabled && hasWidgets && !invalidRange ? loadReport : undefined);
   const transactions = useMemo(() => report.data ? filterReportTransactions(report.data, filters) : [], [report.data, filters]);
   const data = useMemo(() => summarizeReport(transactions, collectAmounts), [transactions, collectAmounts]);

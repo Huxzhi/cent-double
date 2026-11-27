@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useIntl } from "@/app/locale";
 import { SortableList } from "../components/sortable-list";
 import { useLedger } from "@/app/store/ledger";
+import { saveAnalysisOrder } from "@/app/store/analysis";
 import { defineDialog } from "@/app/store/dialogs";
 import type { DialogProps } from "@/app/store/dialogs";
 import { PopupLayout } from "@/app/layout/popup-layout";
@@ -9,7 +10,7 @@ import { PopupLayout } from "@/app/layout/popup-layout";
 type Params = { views: readonly { key: string; label: string }[] };
 
 export function AnalysisViewSort({ params: { views }, dialog }: DialogProps<Params>) {
-  const { data, actions } = useLedger();
+  const { data, app } = useLedger();
   const [saving, setSaving] = useState(false);
   const busy = saving || data.operation !== null;
   const { t } = useIntl();
@@ -24,7 +25,7 @@ export function AnalysisViewSort({ params: { views }, dialog }: DialogProps<Para
   async function save() {
     setSaving(true);
     try {
-      await actions.saveAnalysisOrder(items.map(({ id }) => id));
+      await saveAnalysisOrder(app.meta, items.map(({ id }) => id));
       dialog.resolve();
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure));

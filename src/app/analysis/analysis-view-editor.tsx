@@ -1,10 +1,10 @@
 import { useId, useState } from "react";
 import type { FormEvent } from "react";
-import { useBookMeta } from "@/app/store/ledger";
+import { useBookMeta, useLedger } from "@/app/store/ledger";
+import { saveAnalysisView } from "@/app/store/analysis";
 import type { AnalysisView } from "@/app/store/analysis";
 import { useIntl } from "@/app/locale";
 import { TransactionFiltersFields } from "../components/transaction-filters";
-import { useLedger } from "@/app/store/ledger";
 import { defineDialog } from "@/app/store/dialogs";
 import type { DialogProps } from "@/app/store/dialogs";
 import { PopupLayout } from "@/app/layout/popup-layout";
@@ -13,7 +13,7 @@ import { AnalysisWidgetChoices } from "./analysis-widget-choices";
 type Params = { view: AnalysisView; isNew: boolean };
 
 export function AnalysisViewEditor({ params: { view, isNew }, dialog }: DialogProps<Params, AnalysisView>) {
-  const { data, actions } = useLedger();
+  const { data, app } = useLedger();
   const [saving, setSaving] = useState(false);
   const busy = saving || data.operation !== null;
   const { t } = useIntl();
@@ -35,7 +35,7 @@ export function AnalysisViewEditor({ params: { view, isNew }, dialog }: DialogPr
     setSaving(true);
     try {
       const next = { ...draft, title: draft.title?.trim() };
-      await actions.saveAnalysisView(next);
+      await saveAnalysisView(app.meta, next);
       dialog.resolve(next);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure));

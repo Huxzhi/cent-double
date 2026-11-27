@@ -6,7 +6,7 @@ import { useLedger } from "@/app/store/ledger";
 import { defineDialog } from "@/app/store/dialogs";
 import type { DialogProps } from "@/app/store/dialogs";
 import { PopupLayout } from "@/app/layout/popup-layout";
-import { widgetTitleLimit } from "@/app/store/widget";
+import { saveWidget, widgetTitleLimit } from "@/app/store/widget";
 import type { LedgerWidget } from "@/app/store/widget";
 import { readWidgetScript, widgetScriptLimit, widgetScriptSource } from "@/app/store/widget-script";
 
@@ -30,7 +30,7 @@ if (ctx.view === "detail") {
 export type WidgetEditorState = { mode: "new" } | { mode: "edit" | "copy"; widget: LedgerWidget };
 
 function WidgetEditor({ params: { editor }, dialog }: DialogProps<{ editor: WidgetEditorState }, LedgerWidget>) {
-  const { data, actions } = useLedger();
+  const { data, app } = useLedger();
   const [saving, setSaving] = useState(false);
   const busy = saving || data.operation !== null;
   const { t } = useIntl();
@@ -58,7 +58,7 @@ function WidgetEditor({ params: { editor }, dialog }: DialogProps<{ editor: Widg
     setSaving(true);
     try {
       const widget = { key, title, script };
-      await actions.saveWidget(widget);
+      await saveWidget(app.meta, widget);
       dialog.resolve(widget);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure));

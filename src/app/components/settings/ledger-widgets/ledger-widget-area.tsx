@@ -1,6 +1,5 @@
 import { useCallback, useMemo } from "react";
-import { useBookMeta, useLedgerQuery } from "@/app/store/ledger";
-import type { LedgerData } from "@/data";
+import { useBookMeta, useLedgerApp, useLedgerQuery } from "@/app/store/ledger";
 import type { LedgerWidget } from "@/app/store/widget";
 import { useIntl } from "@/app/locale";
 import { widgetsForBook } from "@/app/store/ledger-widgets";
@@ -16,11 +15,12 @@ function LedgerWidgetCard({ widget, placement }: {
   placement: LedgerWidgetPreference;
 }) {
   const { t } = useIntl();
+  const app = useLedgerApp();
   const accounts = useBookMeta("accounts");
   const tags = useBookMeta("tags");
   const today = localDay(new Date());
   const filters = useMemo(() => ledgerWidgetFilters(placement, today), [placement, today]);
-  const load = useCallback((app: Pick<LedgerData, "readReportTransactions">) => app.readReportTransactions(filters), [filters]);
+  const load = useCallback(() => app.transactions.queryReport(filters), [app, filters]);
   const { data, error } = useLedgerQuery(load);
   const transactions = useMemo(() => data ? filterReportTransactions(data, filters) : [], [data, filters]);
   if (!data) return <p className="caption" role={error ? "alert" : "status"}>{error ?? t("loadingTransactions")}</p>;

@@ -8,7 +8,7 @@ import { usePreference } from "@/app/store/preference";
 import "./sync.css";
 
 export function ConnectionPanel() {
-  const { data, actions } = useLedger();
+  const { data, app } = useLedger();
   const [online, setOnline] = useState(navigator.onLine);
 
   useEffect(() => {
@@ -21,10 +21,10 @@ export function ConnectionPanel() {
     };
   }, []);
 
-  return <ConnectionForm key={data.name} data={data} actions={actions} online={online} />;
+  return <ConnectionForm key={data.name} data={data} app={app} online={online} />;
 }
 
-function ConnectionForm({ data, actions, online }: ReturnType<typeof useLedger> & { online: boolean }) {
+function ConnectionForm({ data, app, online }: ReturnType<typeof useLedger> & { online: boolean }) {
   const { t } = useIntl();
   const { name: book, operation } = data;
   const busy = operation !== null;
@@ -50,8 +50,8 @@ function ConnectionForm({ data, actions, online }: ReturnType<typeof useLedger> 
       setRoot(book, location.root);
       setRootInput(location.root);
       const config: DavConfig = { root: location.root, username, password };
-      if (mode === "test") await actions.testConnection(config);
-      else await actions.sync(config);
+      if (mode === "test") await app.sync.testConnection(config);
+      else await app.sync.run(config);
       setStatus(t(mode === "test" ? "connectSuccess" : "syncSuccess"));
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure));

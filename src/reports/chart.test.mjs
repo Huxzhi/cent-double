@@ -141,7 +141,7 @@ test("小组件高权限按当前源码和勾选项校验，旧版整份授权�
 
 test("默认小组件是可同步的只读脚本", async () => {
   const calls = [];
-  const repo = { insertMissingMeta: async (...args) => (calls.push(args), Object.keys(args[1]).length) };
+  const repo = { insertMissing: async (...args) => (calls.push(args), Object.keys(args[1]).length) };
   assert.equal(await restoreDefaultWidgets(repo, (label) => label, true), 4);
   const [[group, records, options]] = calls;
   assert.equal(group, "widget");
@@ -160,7 +160,7 @@ test("自带小组件拒绝覆盖，副本使用独立 ID 保存", async () => {
   const original = { title: "总体收支趋势", script };
   const records = { [key]: original };
   const repo = {
-    async updateMeta(type, key, edit) {
+    async save(type, key, edit) {
       assert.equal(type, "widget");
       records[key] = edit(records);
     },
@@ -212,7 +212,7 @@ test("删除小组件写入 null，占用原 ID 并阻止旧编辑会话复活",
   const widget = { key: "sample", title: "小组件", script: widgetScriptSource("ctx.render('hello');", []) };
   const records = { [widget.key]: widgetValue(widget) };
   const repo = {
-    async updateMeta(type, key, edit) {
+    async save(type, key, edit) {
       assert.equal(type, "widget");
       records[key] = edit(records);
     },

@@ -5,11 +5,13 @@ import { validateBookName } from "@/domain/book-name";
 import { useIntl } from "@/app/locale";
 import { usePreference } from "@/app/store/preference";
 import { useBookMeta, useLedger } from "@/app/store/ledger";
+import { saveMainCurrency } from "@/app/store/book-settings";
 
 export function BookSettings() {
   const { locale, t } = useIntl();
   const chooseLanguage = usePreference((state) => state.setLanguage);
-  const { data, actions } = useLedger();
+  const chooseBook = usePreference((state) => state.setBook);
+  const { data, app } = useLedger();
   const book = data.name;
   const busy = data.operation !== null;
   const { mainCurrency } = useBookMeta("book");
@@ -22,7 +24,7 @@ export function BookSettings() {
     setSavingCurrency(true);
     setError("");
     try {
-      await actions.saveMainCurrency(currency);
+      await saveMainCurrency(app.meta, currency);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure));
     } finally {
@@ -35,7 +37,7 @@ export function BookSettings() {
     try {
       const name = validateBookName(bookField);
       setBookField(name);
-      actions.selectBook(name);
+      chooseBook(name);
       setError("");
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : String(failure));

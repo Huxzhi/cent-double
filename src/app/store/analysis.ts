@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { LedgerData } from "@/data";
+import type { Repository } from "@/data";
 import { isMetaRecords } from "../../domain/meta-records";
 import type { MetaRecords } from "../../domain/meta-records";
 import type { useIntl } from "../locale";
@@ -89,13 +89,13 @@ export function analysisViewChoices(analysis: ReturnType<typeof readAnalysis>, t
   return [...new Set([...analysis.order, ...available.keys()])].flatMap((key) => available.get(key) ?? []);
 }
 
-export function saveAnalysisView(repository: Pick<LedgerData, "updateMeta">, view: AnalysisView) {
-  return repository.updateMeta("analysis", view.key, () => {
+export function saveAnalysisView(repository: Pick<Repository["meta"], "save">, view: AnalysisView) {
+  return repository.save("analysis", view.key, () => {
     const { key: _key, ...value } = analysisViewSchema.parse(view);
     return value;
   });
 }
 
-export function saveAnalysisOrder(repository: Pick<LedgerData, "updateMeta">, order: readonly string[]) {
-  return repository.updateMeta("analysis", analysisOrderKey, () => analysisOrderSchema.parse(order));
+export function saveAnalysisOrder(repository: Pick<Repository["meta"], "save">, order: readonly string[]) {
+  return repository.save("analysis", analysisOrderKey, () => analysisOrderSchema.parse(order));
 }
