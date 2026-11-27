@@ -1,7 +1,7 @@
 import { after } from "node:test";
 import { createServer } from "vite";
 
-// Use the existing TypeScript transform without starting the app or its WebDAV relay.
+// Use the existing TypeScript transform without starting the app.
 export async function loadSource(...paths) {
   const server = await createServer({
     configFile: false,

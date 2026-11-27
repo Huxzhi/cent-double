@@ -4,14 +4,12 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import lucideIconImports from "lucide-react/dynamicIconImports.js";
-import { localDavRelay } from "./dev/webdav-relay";
 
 export default defineConfig({
   define: { __LUCIDE_ICON_IDS__: JSON.stringify(Object.keys(lucideIconImports)) },
   plugins: [
     react(),
     tailwindcss(),
-    localDavRelay(),
     VitePWA({
       registerType: "autoUpdate",
       injectRegister: "script",
@@ -26,7 +24,6 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html}"],
-        navigateFallbackDenylist: [/^\/__webdav/],
         clientsClaim: true,
         skipWaiting: true,
       },

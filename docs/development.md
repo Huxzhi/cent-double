@@ -58,7 +58,7 @@ src/
 | 先下载什么，什么时候上传 | [同步入口](../src/data/sync/sync-book.ts) | [同步用例](../src/data/sync/sync.test.mjs) |
 | 分块命名、版本检查、同版本跳过 | [分块规则](../src/data/sync/layout.ts)、[下载](../src/data/sync/download.ts) | [同步用例](../src/data/sync/sync.test.mjs) |
 | 上传结果未知、412、重启后怎么确认 | [确认与回退](../src/data/sync/reconcile.ts)、[上传](../src/data/sync/upload.ts) | [同步用例](../src/data/sync/sync.test.mjs) |
-| WebDAV 请求头、XML 列表和签名遮蔽 | [WebDAV 适配器](../src/data/sync/webdav.ts)、[本机转发](../dev/webdav-relay.ts) | 下方「本机浏览器验收」 |
+| WebDAV 直连、请求头、XML 列表和签名遮蔽 | [WebDAV 适配器](../src/data/sync/webdav.ts) | 下方「本机浏览器验收」 |
 | 交易录入、流水与删除操作 | [交易编辑页](../src/app/pages/transaction-editor-page.tsx)、[流水页](../src/app/pages/ledger-page.tsx)、[交易操作](../src/app/app.tsx) | 下方「本机浏览器验收」 |
 | 交易搜索 | [搜索页](../src/app/pages/search-page.tsx) | 下方「本机浏览器验收」 |
 | 流水虚拟滚动与交易预览 | [流水面板](../src/app/components/transactions/timeline/transaction-panel.tsx)、[预览弹窗](../src/app/components/transactions/timeline/transaction-preview.tsx)、[布局样式](../src/app/layout/workspace-layout.css) | 下方「本机浏览器验收」 |
@@ -296,7 +296,7 @@ Repository 的 `getMeta(type)` 返回以记录 key 为键的原始 JSON 对象�
 ### 本机浏览器验收
 
 1. 用 `pnpm dev` 打开应用，在测试账本新建一笔平衡交易。随后编辑、删除并刷新，观察交易投影和待确认事件数量。
-2. 打开「同步」，输入测试 WebDAV 地址，先测试连接再同步。日志应显示下载、预分配、上传和回读。回读确认后，流水展示正式下标。用另一个浏览器会话打开同名账本，确认能下载该交易。
+2. 打开「同步」，输入允许当前页面来源的测试 WebDAV 地址，先测试连接再同步。日志应显示下载、预分配、上传和回读。回读确认后，流水展示正式下标。用另一个浏览器会话打开同名账本，确认能下载该交易。
 3. 刷新页面后，日志清空，地址和本机事件保留。切换到另一个账本，连接字段和交易读取所选账本的数据。
 4. 用 `pnpm build` 和 `pnpm preview` 加载应用，等离线资源就绪后断网刷新，验证仍可打开账本和保存交易。
 5. 分别在窄屏和宽屏切换「流水」「同步」「设置」。窄屏滚动内容时可透过底栏看到背景。调整窗口宽度后，检查同一导航移到侧边，已填写的连接地址和当前页保留。

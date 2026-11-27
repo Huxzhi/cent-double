@@ -19,18 +19,11 @@ export function createDav(input: DavConfig, book: string, log: LogSync) {
     .replace(/((?:\?|&(?:amp;)?)(?:sign|token|access_token|signature|x-amz-signature)=)[^&\s"'<>]+/gi, "$1[redacted]");
 
   async function request(method: string, url: string, headers: Record<string, string> = {}, body?: string) {
-    log(`HTTP → ${method}`, { url, headers, body: body ? safeBody(body) : undefined, relay: config.relay });
+    log(`HTTP → ${method}`, { url, headers, body: body ? safeBody(body) : undefined });
     const requestHeaders = auth ? { ...headers, Authorization: auth } : headers;
     let response: Response;
     try {
-      response = await fetch(config.relay ? "/__webdav" : url, config.relay ? {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...(auth ? { Authorization: auth } : {}) },
-        body: JSON.stringify({ url, method, headers, body }),
-        cache: "no-store",
-        redirect: "error",
-        signal: AbortSignal.timeout(30_000),
-      } : {
+      response = await fetch(url, {
         method,
         headers: requestHeaders,
         body,

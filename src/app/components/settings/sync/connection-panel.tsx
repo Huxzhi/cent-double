@@ -7,12 +7,9 @@ import type { DavConfig } from "@/domain/webdav-config";
 import { usePreference } from "@/app/store/preference";
 import "./sync.css";
 
-const relayAvailable = ["localhost", "127.0.0.1"].includes(location.hostname) && location.protocol === "http:";
-
 export function ConnectionPanel() {
   const { data, actions } = useLedger();
   const [online, setOnline] = useState(navigator.onLine);
-  const [relay, setRelay] = useState(relayAvailable);
 
   useEffect(() => {
     const check = () => setOnline(navigator.onLine);
@@ -24,14 +21,10 @@ export function ConnectionPanel() {
     };
   }, []);
 
-  return <ConnectionForm key={data.name} data={data} actions={actions} online={online} relay={relay} onRelayChange={setRelay} />;
+  return <ConnectionForm key={data.name} data={data} actions={actions} online={online} />;
 }
 
-function ConnectionForm({ data, actions, online, relay, onRelayChange }: ReturnType<typeof useLedger> & {
-  online: boolean;
-  relay: boolean;
-  onRelayChange: (relay: boolean) => void;
-}) {
+function ConnectionForm({ data, actions, online }: ReturnType<typeof useLedger> & { online: boolean }) {
   const { t } = useIntl();
   const { name: book, operation } = data;
   const busy = operation !== null;
@@ -56,7 +49,7 @@ function ConnectionForm({ data, actions, online, relay, onRelayChange }: ReturnT
       const location = webDavLocation(root, book);
       setRoot(book, location.root);
       setRootInput(location.root);
-      const config: DavConfig = { root: location.root, username, password, relay };
+      const config: DavConfig = { root: location.root, username, password };
       if (mode === "test") await actions.testConnection(config);
       else await actions.sync(config);
       setStatus(t(mode === "test" ? "connectSuccess" : "syncSuccess"));
@@ -103,21 +96,15 @@ function ConnectionForm({ data, actions, online, relay, onRelayChange }: ReturnT
         <p className="caption break-all">{directory
           ? <>{t("target")} <code className="ml-1 text-xs text-accent">{directory}</code></>
           : t("protocol")}</p>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {relayAvailable && <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-soft">
-            <input type="checkbox" className="size-4 accent-accent" checked={relay} disabled={busy} onChange={(event) => onRelayChange(event.target.checked)} />
-            {t("relay")}
-          </label>}
-          <div className="ml-auto flex flex-wrap gap-2">
-            <button className="button" disabled={!canConnect} onClick={() => { void run("test"); }}>
-              {operation === "test" ? <LoaderCircle size={16} className="animate-spin" aria-hidden="true" /> : <Radio size={16} aria-hidden="true" />}
-              {t(operation === "test" ? "running" : "test")}
-            </button>
-            <button className="button button-primary" disabled={!canConnect} onClick={() => { void run("sync"); }}>
-              <RefreshCw size={16} className={operation === "sync" ? "animate-spin" : ""} aria-hidden="true" />
-              {t(operation === "sync" ? "running" : "sync")}
-            </button>
-          </div>
+        <div className="flex flex-wrap justify-end gap-2">
+          <button className="button" disabled={!canConnect} onClick={() => { void run("test"); }}>
+            {operation === "test" ? <LoaderCircle size={16} className="animate-spin" aria-hidden="true" /> : <Radio size={16} aria-hidden="true" />}
+            {t(operation === "test" ? "running" : "test")}
+          </button>
+          <button className="button button-primary" disabled={!canConnect} onClick={() => { void run("sync"); }}>
+            <RefreshCw size={16} className={operation === "sync" ? "animate-spin" : ""} aria-hidden="true" />
+            {t(operation === "sync" ? "running" : "sync")}
+          </button>
         </div>
         {error ? <p role="alert" className="flex items-start gap-2 rounded-lg border border-danger/40 bg-inset px-3 py-2 text-sm text-danger">
           <CircleAlert size={17} className="mt-0.5 shrink-0" aria-hidden="true" />

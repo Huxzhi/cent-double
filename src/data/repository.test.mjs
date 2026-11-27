@@ -234,7 +234,7 @@ test("WebDAV 测试失败通过独立日志事件通知，账本仍可继续使�
   const logs = [];
   repository.events.addEventListener("sync-log", (notification) => logs.push(notification.detail));
 
-  await assert.rejects(repository.testConnection({ root: "invalid URL", username: "", password: "", relay: false }));
+  await assert.rejects(repository.testConnection({ root: "invalid URL", username: "", password: "" }));
   assert.equal(logs.length, 1);
   assert.equal(logs[0].step, "Connection test failed");
   assert.equal(logs[0].level, "error");

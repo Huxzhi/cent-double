@@ -5,7 +5,6 @@ export const davConfigSchema = z.object({
   root: z.string(),
   username: z.string(),
   password: z.string(),
-  relay: z.boolean(),
 });
 export type DavConfig = z.infer<typeof davConfigSchema>;
 
