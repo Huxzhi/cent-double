@@ -1,6 +1,6 @@
 # 代码导航与用例
 
-[应用入口](../src/main.tsx)创建当前账本的 [Repository](../src/data/repository.ts)，将同一实例提供给 [React](../src/app/store/ledger.tsx) 和 `window.APP` 的只读接口。`data` 和 `app` 共用的类型与校验放在 [`src/domain/`](../src/domain/)。专用类型跟随各自模块。
+[应用入口](../src/main.tsx)创建当前账本的 [Repository](../src/data/repository.ts)，将同一实例提供给 [React](../src/app/store/ledger.tsx) 和 `window.app` 的只读接口。`data` 和 `app` 共用的类型与校验放在 [`src/domain/`](../src/domain/)。专用类型跟随各自模块。
 
 ## 目录分组
 
@@ -152,14 +152,14 @@ function LedgerStatus() {
 
 ## 页面脚本怎么用
 
-`window.APP` 提供当前账本的只读查询和变更通知。查询等待数据库打开。订阅的回调收到通知后按需重查，`subscribe()` 返回取消订阅函数。切换账本后从 `window.APP` 重新获取接口并订阅。已有脚本仍可使用 `window.centDouble.queryTransactions()`。
+`window.app` 提供当前账本的只读查询和变更通知。查询等待数据库打开。订阅的回调收到通知后按需重查，`subscribe()` 返回取消订阅函数。切换账本后从 `window.app` 重新获取接口并订阅。
 
 ```js
 const filter = { accountKey: "bank", currency: "CNY", limit: 50 };
-const accounts = await window.APP.meta.get("accounts");
-const first = await window.APP.transactions.query(filter);
+const accounts = await window.app.meta.get("accounts");
+const first = await window.app.transactions.query(filter);
 if (first.nextCursor) {
-  const next = await window.APP.transactions.query({ ...filter, cursor: first.nextCursor });
+  const next = await window.app.transactions.query({ ...filter, cursor: first.nextCursor });
   console.log(next.transactions);
 }
 ```

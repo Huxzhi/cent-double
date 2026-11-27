@@ -14,7 +14,7 @@
 ## 前端与账本
 
 - 使用 pnpm、React、TypeScript 和 Tailwind CSS。文案通过 `useIntl` 读取，图标使用 Lucide Icons。
-- 页面通过 Ledger Store 使用 `app` 的账本接口。`useLedger()` 提供账本状态和操作，`useBookMeta(type)` 按分类读取元数据，交易通过查询读取。页面脚本用同一账本实例的 `window.centDouble.queryTransactions()`。表单状态就近管理，本机偏好用 Zustand 的 `usePreference`，同步调试日志只保留在内存。
+- React 通过 `useLedgerApp()` 使用账本接口，`useLedger()` 还订阅账本状态。`useBookMeta(type)` 按分类读取元数据，交易通过 `app.transactions` 查询。页面脚本通过 `window.app` 使用同一账本的只读接口。表单状态就近管理，本机偏好用 Zustand 的 `usePreference`，同步调试日志只保留在内存。
 - `src/domain/` 只放 `data` 和 `app` 都使用的数据类型与校验，每种类型一个文件。专用类型跟随各自模块。界面默认值和操作放在 `src/app/store/`，Repository 按分类和 key 读写、同步原始 JSON。账本数据以各账本的 IndexedDB 为准。
 - 新建、编辑和删除交易都写操作日志，由投影器更新 `transactions`。工作投影用于查询和展示。
 

@@ -16,8 +16,7 @@ interface PageLedger {
 
 declare global {
   interface Window {
-    APP?: PageLedger;
-    centDouble?: { queryTransactions: PageLedger["transactions"]["query"] };
+    app?: PageLedger;
   }
 }
 
@@ -32,7 +31,7 @@ function showBook(name: string) {
 
   async function read<T>(query: () => T | Promise<T>): Promise<T> {
     function assertCurrent() {
-      if (app !== current) throw new Error("The active ledger changed. Read window.APP again.");
+      if (app !== current) throw new Error("The active ledger changed. Read window.app again.");
     }
     assertCurrent();
     await current.book.open();
@@ -47,8 +46,7 @@ function showBook(name: string) {
     get: (id) => read(() => current.transactions.get(id)),
     query: (query) => read(() => current.transactions.query(query)),
   };
-  window.APP = Object.freeze({ meta: Object.freeze(meta), transactions: Object.freeze(transactions), subscribe: current.subscribe });
-  window.centDouble = Object.freeze({ queryTransactions: transactions.query });
+  window.app = Object.freeze({ meta: Object.freeze(meta), transactions: Object.freeze(transactions), subscribe: current.subscribe });
   previous?.book.close();
   void current.book.open().catch(() => { /* The book status reports the opening error. */ });
 
@@ -71,7 +69,6 @@ import.meta.hot?.dispose(() => {
   stopSelectingBook();
   const previous = app;
   app = undefined;
-  delete window.APP;
-  delete window.centDouble;
+  delete window.app;
   previous?.book.close();
 });
