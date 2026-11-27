@@ -6,6 +6,7 @@
 
 ```text
 src/
+  sw.ts                       Service Worker、静态资源预缓存和离线导航
   main.tsx                    启动账本数据源、挂载 React
   app/                        React 界面、页面组合和弹窗
     app.tsx                   组合页面和弹窗
@@ -87,7 +88,7 @@ src/
 
 日期分组、相对日期和每日收支在 [日期规则](../src/app/components/transactions/timeline/timeline-days.ts) 中维护，用例见 [日期规则用例](../src/app/components/transactions/timeline/timeline-days.test.mjs)。时间线跨天连续，全部分页读完才显示终点。每日合计通过账本查询补全当前日期范围，避免仅汇总已加载的半天记录。
 
-设置首页首先展示账本设置。主货币由 [账本设置 Store](../src/app/store/book-settings.ts) 读写 `meta-book`，默认 CNY；主货币单位的显示开关放在流水管理中，由 `usePreference.ledgerShowMainCurrency` 按账本保存在本机。关闭时流水行和每日汇总仅隐藏主货币单位，其他币种仍显示单位，预览保留完整分录。
+「设置 → 账本」二级页可切换账本、设置主货币单位和界面语言。主货币由 [账本设置 Store](../src/app/store/book-settings.ts) 读写 `meta-book`，默认 CNY。主货币单位的显示开关放在流水管理中，由 `usePreference.ledgerShowMainCurrency` 按账本保存在本机。关闭时流水行和每日汇总仅隐藏主货币单位，其他币种仍显示单位，预览保留完整分录。
 
 `src/app/components/` 包含可跨页面复用的控件、`transactions/` 下的交易组件和 `settings/` 下的设置组件。交易组件的样式、专用展示规则及用例与组件就近维护。数字键盘通过 `value` 和 `onChange` 编辑金额或四则算式，右侧为加减乘除，底部等号计算结果；调用方可传入输入框引用和币种小数位数。金额输入复用 `components/amount-input.tsx`，展示算式结果并支持物理键盘 Enter 或等号计算。`components/amount-expression.ts` 使用 BigInt 分数按先乘除后加减计算，只在最终结果按币种精度四舍五入；交易保存及首次切换到高级模式时也计算算式，账本仅存数值字符串。除零、不完整算式及负结果保留输入并提示错误，用例见 `components/amount-expression.test.mjs`。交易编辑器负责选择分录及其币种精度。
 
