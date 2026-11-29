@@ -71,6 +71,7 @@ src/
 | 小组件授权与撤销 | [权限复选框](../src/app/components/settings/widgets/widget-permissions.tsx)、[本机偏好](../src/app/store/preference.ts)、[卡片运行入口](../src/app/widget/script-widget.tsx) | [图表用例](../src/reports/chart.test.mjs)、下方「本机浏览器验收」 |
 | 费用、收入按币种合计和冲减 | [账户合计规则](../src/reports/account-totals.ts) | [统计用例](../src/reports/chart.test.mjs) |
 | 流水小组件的选择、启用和日期筛选 | [流水管理](../src/app/components/settings/ledger-widgets/ledger-widget-management.tsx)、[筛选](../src/app/components/settings/ledger-widgets/ledger-widget-filters.ts)、[本机偏好](../src/app/store/preference.ts) | [流水小组件用例](../src/app/components/settings/ledger-widgets/ledger-widgets.test.mjs) |
+| 流水页快捷同步 | [同步按钮](../src/app/components/transactions/timeline/ledger-sync-button.tsx)、[同步入口](../src/data/repository.ts) | 下方「本机浏览器验收」 |
 | 分析视图默认值、保存、排序和日期范围 | [分析 Store](../src/app/store/analysis.ts)、[周期计算](../src/reports/analysis-periods.ts) | [分析用例](../src/reports/analysis-periods.test.mjs)、[同步用例](../src/data/sync/sync.test.mjs) |
 | 复用筛选字段、列表排序和统计 | [交易筛选](../src/app/components/transaction-filters.tsx)、[可排序列表](../src/app/components/sortable-list.tsx)、[共享统计](../src/reports/report-data.ts) | [分析用例](../src/reports/analysis-periods.test.mjs) |
 | 数字键盘与金额输入 | [数字键盘](../src/app/components/numeric-keypad.tsx)、[交易编辑页](../src/app/pages/transaction-editor-page.tsx) | 下方「本机浏览器验收」 |
@@ -84,7 +85,7 @@ src/
 
 改页面组成先看 `src/app/pages/`。页面负责组合功能组件，`src/app/app.tsx` 管理当前页面并挂载唯一的 `PopupHost`。设置、搜索和交易编辑通过弹窗打开；设置二级页放在 `src/app/components/settings/`。
 
-流水页顶部保留小组件，日期标题和交易是同一虚拟列表中的独立项。滚动由列表容器处理。流水行直接调用 `dialogs.open(TransactionPreviewDialog, { rowId })`，删除成功后将反馈写入工作区状态，面板和页面不透传预览回调。预览的编辑按钮在其上打开交易编辑器，保存或返回后恢复原预览。
+流水页顶部先显示小组件，再显示快捷同步和账户筛选。同步按钮使用当前账本保存的连接配置，缺少地址时打开同步设置。日期标题和交易是同一虚拟列表中的独立项。滚动由列表容器处理。流水行直接调用 `dialogs.open(TransactionPreviewDialog, { rowId })`，删除成功后将反馈写入工作区状态，面板和页面不透传预览回调。预览的编辑按钮在其上打开交易编辑器，保存或返回后恢复原预览。
 
 日期分组、相对日期和每日收支在 [日期规则](../src/app/components/transactions/timeline/timeline-days.ts) 中维护，用例见 [日期规则用例](../src/app/components/transactions/timeline/timeline-days.test.mjs)。时间线跨天连续，全部分页读完才显示终点。每日合计通过账本查询补全当前日期范围，避免仅汇总已加载的半天记录。
 
@@ -298,7 +299,7 @@ Repository 的 `getMeta(type)` 返回以记录 key 为键的原始 JSON 对象�
 ### 本机浏览器验收
 
 1. 用 `pnpm dev` 打开应用，在测试账本新建一笔平衡交易。随后编辑、删除并刷新，观察交易投影和待确认事件数量。
-2. 打开「同步」，输入允许当前页面来源的测试 WebDAV 地址，先测试连接再同步。日志应显示下载、预分配、上传和回读。回读确认后，流水展示正式下标。用另一个浏览器会话打开同名账本，确认能下载该交易。
+2. 打开「同步」，输入允许当前页面来源的测试 WebDAV 地址，先测试连接再同步。日志应显示下载、预分配、上传和回读。回读确认后，流水展示正式下标。回到流水页点击快捷同步，确认图标在同步时旋转，结束后显示结果。用另一个浏览器会话打开同名账本，确认能下载该交易。
 3. 刷新页面后，日志清空，地址和本机事件保留。切换到另一个账本，连接字段和交易读取所选账本的数据。
 4. 用 `pnpm build` 和 `pnpm preview` 加载应用，等离线资源就绪后断网刷新，验证仍可打开账本和保存交易。
 5. 分别在窄屏和宽屏切换「流水」「同步」「设置」。窄屏滚动内容时可透过底栏看到背景。调整窗口宽度后，检查同一导航移到侧边，已填写的连接地址和当前页保留。

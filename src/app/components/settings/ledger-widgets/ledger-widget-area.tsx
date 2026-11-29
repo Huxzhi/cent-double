@@ -40,7 +40,7 @@ export function LedgerWidgetArea({ book }: { book: string }) {
   if (!active.length) return null;
 
   return (
-    <section aria-label={t("ledgerWidgets")} className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] items-start gap-3">
+    <section aria-label={t("ledgerWidgets")} className="mb-1 grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] items-start gap-3">
       {active.map(({ placement, widget }) => <LedgerWidgetCard key={placement.id} placement={placement} widget={widget} />)}
     </section>
   );

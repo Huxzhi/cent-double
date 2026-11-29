@@ -8,6 +8,7 @@ import { usePreference } from "@/app/store/preference";
 import { useWorkspace } from "@/app/store/workspace";
 import { accountLabel } from "../accounts/account-labels";
 import { LedgerWidgetArea } from "../components/settings/ledger-widgets/ledger-widget-area";
+import { LedgerSyncButton } from "../components/transactions/timeline/ledger-sync-button";
 import { TransactionPanel } from "../components/transactions/timeline/transaction-panel";
 
 interface Props {
@@ -29,12 +30,15 @@ export function LedgerPage({ book, ledger, timeline, accountKey, scrollRef }: Pr
   return (
     <>
       <div className="ledger-widgets"><LedgerWidgetArea book={book} /></div>
-      {accountKey && (
-        <button className="button mb-4 max-w-full self-start" type="button" aria-label={t("clearAccountFilter")} onClick={clearAccount}>
-          <span className="min-w-0 truncate">{t("account")} · {accountLabel(account ?? { key: accountKey }, t)}</span>
-          <X size={16} className="shrink-0" aria-hidden="true" />
-        </button>
-      )}
+      <div className="mb-1 flex min-w-0 shrink-0 items-center gap-2">
+        {accountKey && (
+          <button className="button min-w-0 shrink" type="button" aria-label={t("clearAccountFilter")} onClick={clearAccount}>
+            <span className="min-w-0 truncate">{t("account")} · {accountLabel(account ?? { key: accountKey }, t)}</span>
+            <X size={16} className="shrink-0" aria-hidden="true" />
+          </button>
+        )}
+        <LedgerSyncButton key={book} />
+      </div>
       <TransactionPanel key={book} {...timeline} ledger={ledger} accountKey={accountKey} hiddenCurrency={showMainCurrency ? undefined : mainCurrency}
         scrollRef={scrollRef} />
     </>
