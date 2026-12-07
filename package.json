@@ -9,7 +9,7 @@
     "check": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node --test src/app/components/amount-expression.test.mjs src/app/store/preference.test.mjs src/data/storage/attachments.test.mjs src/app/components/transactions/editor/transaction-time.test.mjs src/app/components/transactions/editor/account-category-groups.test.mjs src/app/store/dialogs.test.mjs src/app/store/workspace.test.mjs src/data/repository.test.mjs src/data/ledger/ledger.test.mjs src/data/sync/sync.test.mjs src/reports/analysis-periods.test.mjs src/app/components/settings/ledger-widgets/ledger-widgets.test.mjs src/reports/chart.test.mjs src/app/components/transactions/timeline/timeline-days.test.mjs"
+    "test": "node --test src/app/components/amount-expression.test.mjs src/app/store/preference.test.mjs src/data/storage/attachments.test.mjs src/app/components/transactions/editor/transaction-time.test.mjs src/app/components/transactions/editor/account-category-groups.test.mjs src/app/store/dialogs.test.mjs src/app/store/workspace.test.mjs src/data/app.test.mjs src/data/ledger/ledger.test.mjs src/data/sync/sync.test.mjs src/reports/analysis-periods.test.mjs src/app/components/settings/ledger-widgets/ledger-widgets.test.mjs src/reports/chart.test.mjs src/app/components/transactions/timeline/timeline-days.test.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

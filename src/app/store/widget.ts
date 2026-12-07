@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Repository } from "@/data";
+import type { App } from "@/data";
 import type { MetaRecords } from "../../domain/meta-records";
 import { isMetaRecords } from "../../domain/meta-records";
 import type { useIntl } from "../locale";
@@ -61,13 +61,13 @@ const priorDefaultHashes: Readonly<Record<string, readonly string[]>> = {
   ],
 };
 
-export function restoreDefaultWidgets(repository: Pick<Repository["meta"], "insertMissing">, t: Translate, onlyWhenEmpty = false) {
+export function restoreDefaultWidgets(meta: Pick<App["meta"], "insertMissing">, t: Translate, onlyWhenEmpty = false) {
   const records = Object.fromEntries(defaultWidgets.map(({ key, label, script }) => [key, widgetValue({ key, title: t(label), script })]));
-  return repository.insertMissing("widget", records, onlyWhenEmpty ? { onlyWhenEmpty } : { replaceNull: true });
+  return meta.insertMissing("widget", records, onlyWhenEmpty ? { onlyWhenEmpty } : { replaceNull: true });
 }
 
-export async function initializeDefaultWidgets(repository: Pick<Repository["meta"], "insertMissing">, t: Translate, records: MetaRecords) {
-  if (!Object.keys(records).length) return restoreDefaultWidgets(repository, t, true);
+export async function initializeDefaultWidgets(meta: Pick<App["meta"], "insertMissing">, t: Translate, records: MetaRecords) {
+  if (!Object.keys(records).length) return restoreDefaultWidgets(meta, t, true);
   if (!crypto.subtle) return 0;
   const replacements: [string, MetaRecords][] = [];
   const previous: [string, MetaRecords][] = [];
@@ -81,7 +81,7 @@ export async function initializeDefaultWidgets(repository: Pick<Repository["meta
     previous.push([key, installed]);
   }
   return replacements.length
-    ? repository.insertMissing("widget", Object.fromEntries(replacements), { replaceUnchanged: Object.fromEntries(previous) })
+    ? meta.insertMissing("widget", Object.fromEntries(replacements), { replaceUnchanged: Object.fromEntries(previous) })
     : 0;
 }
 
@@ -92,14 +92,14 @@ export function readWidgets(records: MetaRecords): readonly LedgerWidget[] {
   });
 }
 
-export async function saveWidget(repository: Pick<Repository["meta"], "save">, widget: LedgerWidget) {
+export async function saveWidget(meta: Pick<App["meta"], "save">, widget: LedgerWidget) {
   if (isBuiltInWidget(widget.key)) throw new Error("Copy this built-in widget before editing it.");
-  return repository.save("widget", widget.key, (records) => {
+  return meta.save("widget", widget.key, (records) => {
     if (records[widget.key] === null) throw new Error("This widget has been deleted.");
     return widgetValue(widget);
   });
 }
 
-export function deleteWidget(repository: Pick<Repository["meta"], "save">, key: string) {
-  return repository.save("widget", key, () => null);
+export function deleteWidget(meta: Pick<App["meta"], "save">, key: string) {
+  return meta.save("widget", key, () => null);
 }

@@ -274,7 +274,7 @@ tags 精简为标签 key 数组，例如 `["dining", "travel"]`。标签 key 在
 
 主货币例如以 `["book", "mainCurrency"] = "CNY"` 保存，远端为 `meta-book` 中的 `{ "mainCurrency": "CNY" }`。缺省时界面使用 CNY，选择范围来自当前账本的计量单位。此设置只控制界面主货币的识别，不换算交易金额。流水是否显示主货币单位是按账本保存的本机偏好，不写入远端。
 
-同步先下载目录中的 `meta-*` 文件，再下载和应用事件。元数据同步检查文件外层是以记录 key 为键的 JSON 对象，按 key 保存和合并原始值。普通编辑以本机 `pending: true` 的记录为准，`pending: "insert"` 只补远端缺少的 key。账户预设和旧账户文件的记录也会补入 `meta-accounts`。每个文件的 ETag 或无 ETag 时的 SHA-256 内容哈希写入 `syncState.version`。文件版本与数据在同一事务生效。Repository 通过 `getMeta(type)` 返回分类的原始记录，账本 Store 通过 `useBookMeta(type)` 订阅并解析业务需要的字段。
+同步先下载目录中的 `meta-*` 文件，再下载和应用事件。元数据同步检查文件外层是以记录 key 为键的 JSON 对象，按 key 保存和合并原始值。普通编辑以本机 `pending: true` 的记录为准，`pending: "insert"` 只补远端缺少的 key。账户预设和旧账户文件的记录也会补入 `meta-accounts`。每个文件的 ETag 或无 ETag 时的 SHA-256 内容哈希写入 `syncState.version`。文件版本与数据在同一事务生效。App 通过 `app.meta.get(type)` 返回分类的原始记录，账本 Store 通过 `useBookMeta(type)` 订阅并解析业务需要的字段。
 
 账户记录以稳定 key 存储。`type` 可用值为 `asset`、`liability`、`equity`、`income` 和 `expense`。预设账户省略 `name` 时由界面按语言显示，自定义账户保存 `name`。`parentKey` 仅供界面组织父子账户，省略时账户处于类别顶层。`archived: true` 表示已归档。未归档的父账户和子账户均可记账，查询只匹配对应分录的 `accountKey`。
 

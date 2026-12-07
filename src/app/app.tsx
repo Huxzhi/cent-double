@@ -10,7 +10,7 @@ import { useWorkspace } from "./store/workspace";
 
 const AnalysisPage = lazy(async () => ({ default: (await import("./pages/analysis-page")).AnalysisPage }));
 
-export function App() {
+export function AppView() {
   const { locale, t } = useIntl();
   const { data } = useLedger();
   const book = data.name;

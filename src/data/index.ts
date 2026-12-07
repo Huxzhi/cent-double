@@ -1,2 +1,2 @@
-export { createRepository } from "./repository";
-export type { Repository } from "./repository";
+export { App } from "./app";
+export type { AppEvents } from "./app";

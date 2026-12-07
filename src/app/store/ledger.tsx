@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
-import type { Repository } from "@/data";
+import type { App } from "@/data";
 import { readAccounts } from "@/domain/account";
 import { defaultCurrencies, readCurrencyDefinitions } from "@/domain/currency";
 import type { MetaRecords } from "@/domain/meta-records";
@@ -12,15 +12,15 @@ import { useSyncLog } from "./sync-log";
 import { readTags } from "./tags";
 import { initializeDefaultWidgets, readWidgets } from "./widget";
 
-const LedgerContext = createContext<Repository | null>(null);
+const LedgerContext = createContext<App | null>(null);
 
 export function LedgerProvider({ children, app }: {
   children: ReactNode;
-  app: Repository;
+  app: App;
 }) {
   const { t } = useIntl();
   const appendLog = useSyncLog((state) => state.append);
-  useEffect(() => app.sync.subscribeLog(appendLog), [app, appendLog]);
+  useEffect(() => app.on("sync-log", appendLog), [app, appendLog]);
 
   useEffect(() => {
     let checked: MetaRecords | undefined;
@@ -64,7 +64,7 @@ export function useLedger() {
   return { data, app };
 }
 
-// Repository keeps the same raw snapshot reference until the category changes.
+// App keeps the same raw snapshot reference until the category changes.
 function cacheRead<Value>(read: (records: MetaRecords) => Value) {
   const cache = new WeakMap<MetaRecords, Value>();
   return (records: MetaRecords) => {

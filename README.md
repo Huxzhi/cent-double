@@ -4,7 +4,7 @@
 
 前端状态使用 Zustand，图标使用 Lucide Icons。多语言入口是 `@/app/locale` 的 `useIntl`，本机偏好入口是 `@/app/store/preference` 的 `usePreference`。
 
-开发从[代码导航与用例](docs/development.md)开始。账本 Repository 的公共入口是 `@/data`，React 通过 `useSyncExternalStore` 读取账本快照。
+开发从[代码导航与用例](docs/development.md)开始。账本 App 的公共入口是 `@/data`，React 通过 `useSyncExternalStore` 读取账本快照。
 
 一个账本对应一个 IndexedDB 数据库及同名远端目录。本机编辑追加操作事件并生成交易投影。同步先应用远端变化，再向 `events-<start>` 上传待确认事件。
 

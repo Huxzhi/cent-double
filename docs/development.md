@@ -1,6 +1,6 @@
 # 代码导航与用例
 
-[应用入口](../src/main.tsx)创建当前账本的 [Repository](../src/data/repository.ts)，将同一实例提供给 [React](../src/app/store/ledger.tsx) 和 `window.app` 的只读接口。`data` 和 `app` 共用的类型与校验放在 [`src/domain/`](../src/domain/)。专用类型跟随各自模块。
+[应用入口](../src/main.tsx)创建当前账本的 [App](../src/data/app.ts)，将同一实例提供给 [React](../src/app/store/ledger.tsx) 和 `window.app` 的只读接口。`data` 和 `app` 共用的类型与校验放在 [`src/domain/`](../src/domain/)。专用类型跟随各自模块。
 
 ## 目录分组
 
@@ -35,7 +35,8 @@ src/
         widgets/              小组件脚本编辑与示例
   domain/                     共享数据类型、格式校验和账务规则，每种类型一个文件
   data/
-    repository.ts             按业务分组的账本读写接口、订阅和跨页面通知
+    app.ts                    账本 App、写入事件、快照和跨页面通知
+    events.ts                 类型化事件派发与订阅
     ledger/                   预设账户落库、远端事件格式、事件压缩和投影
     storage/                  本机账本接口、IndexedDB 表、索引和原始元数据分组
     sync/                     分块同步、版本确认和 WebDAV
@@ -48,14 +49,14 @@ src/
 
 | 要改什么 | 先看哪里 | 用例从哪里找 |
 | --- | --- | --- |
-| 启动、切换账本与挂载页面 API | [应用入口](../src/main.tsx)、[Repository](../src/data/repository.ts) | 下方「本机浏览器验收」 |
-| 账本订阅、跨标签页通知 | [账本 Store](../src/app/store/ledger.tsx)、[Repository](../src/data/repository.ts) | [Repository 用例](../src/data/repository.test.mjs) |
-| 按分类读取、订阅与同步元数据 | [账本 Store](../src/app/store/ledger.tsx)、[原始分组](../src/data/storage/meta.ts)、[同步下载](../src/data/sync/download.ts) | [Repository 用例](../src/data/repository.test.mjs)、[同步用例](../src/data/sync/sync.test.mjs) |
+| 启动、切换账本与挂载页面 API | [应用入口](../src/main.tsx)、[App](../src/data/app.ts) | 下方「本机浏览器验收」 |
+| 账本订阅、跨标签页通知 | [账本 Store](../src/app/store/ledger.tsx)、[App](../src/data/app.ts) | [App 用例](../src/data/app.test.mjs) |
+| 按分类读取、订阅与同步元数据 | [账本 Store](../src/app/store/ledger.tsx)、[原始分组](../src/data/storage/meta.ts)、[同步下载](../src/data/sync/download.ts) | [App 用例](../src/data/app.test.mjs)、[同步用例](../src/data/sync/sync.test.mjs) |
 | 交易字段、金额精度、逐币种平衡 | [交易](../src/domain/transaction.ts)、[分录](../src/domain/posting.ts)、[交易操作](../src/domain/transaction-action.ts) | [账务用例](../src/data/ledger/ledger.test.mjs) |
 | 编辑、删除、关联交易的正式下标 | [投影](../src/data/ledger/projection.ts) | [账务用例](../src/data/ledger/ledger.test.mjs) |
 | 远端事件格式、连续编辑压缩 | [远端事件](../src/data/ledger/remote-event.ts)、[事件压缩](../src/data/ledger/events.ts) | [账务用例](../src/data/ledger/ledger.test.mjs) |
 | 本机保存、IndexedDB 表和事务 | [IndexedDB 实现](../src/data/storage/indexeddb.ts) | 下方「本机浏览器验收」 |
-| 流水分页、筛选、旧账本升级 | [查询参数](../src/domain/transaction-query.ts)、[交易查询](../src/data/storage/transactions.ts)、[IndexedDB 升级](../src/data/storage/indexeddb.ts)、[流水查询接入](../src/app/store/ledger.tsx) | [Repository 用例](../src/data/repository.test.mjs)、下方「本机浏览器验收」 |
+| 流水分页、筛选、旧账本升级 | [查询参数](../src/domain/transaction-query.ts)、[交易查询](../src/data/storage/transactions.ts)、[IndexedDB 升级](../src/data/storage/indexeddb.ts)、[流水查询接入](../src/app/store/ledger.tsx) | [App 用例](../src/data/app.test.mjs)、下方「本机浏览器验收」 |
 | 先下载什么，什么时候上传 | [同步入口](../src/data/sync/sync-book.ts) | [同步用例](../src/data/sync/sync.test.mjs) |
 | 分块命名、版本检查、同版本跳过 | [分块规则](../src/data/sync/layout.ts)、[下载](../src/data/sync/download.ts) | [同步用例](../src/data/sync/sync.test.mjs) |
 | 上传结果未知、412、重启后怎么确认 | [确认与回退](../src/data/sync/reconcile.ts)、[上传](../src/data/sync/upload.ts) | [同步用例](../src/data/sync/sync.test.mjs) |
@@ -71,7 +72,7 @@ src/
 | 小组件授权与撤销 | [权限复选框](../src/app/components/settings/widgets/widget-permissions.tsx)、[本机偏好](../src/app/store/preference.ts)、[卡片运行入口](../src/app/widget/script-widget.tsx) | [图表用例](../src/reports/chart.test.mjs)、下方「本机浏览器验收」 |
 | 费用、收入按币种合计和冲减 | [账户合计规则](../src/reports/account-totals.ts) | [统计用例](../src/reports/chart.test.mjs) |
 | 流水小组件的选择、启用和日期筛选 | [流水管理](../src/app/components/settings/ledger-widgets/ledger-widget-management.tsx)、[筛选](../src/app/components/settings/ledger-widgets/ledger-widget-filters.ts)、[本机偏好](../src/app/store/preference.ts) | [流水小组件用例](../src/app/components/settings/ledger-widgets/ledger-widgets.test.mjs) |
-| 流水页快捷同步 | [同步按钮](../src/app/components/transactions/timeline/ledger-sync-button.tsx)、[同步入口](../src/data/repository.ts) | 下方「本机浏览器验收」 |
+| 流水页快捷同步 | [同步按钮](../src/app/components/transactions/timeline/ledger-sync-button.tsx)、[同步入口](../src/data/app.ts) | 下方「本机浏览器验收」 |
 | 分析视图默认值、保存、排序和日期范围 | [分析 Store](../src/app/store/analysis.ts)、[周期计算](../src/reports/analysis-periods.ts) | [分析用例](../src/reports/analysis-periods.test.mjs)、[同步用例](../src/data/sync/sync.test.mjs) |
 | 复用筛选字段、列表排序和统计 | [交易筛选](../src/app/components/transaction-filters.tsx)、[可排序列表](../src/app/components/sortable-list.tsx)、[共享统计](../src/reports/report-data.ts) | [分析用例](../src/reports/analysis-periods.test.mjs) |
 | 数字键盘与金额输入 | [数字键盘](../src/app/components/numeric-keypad.tsx)、[交易编辑页](../src/app/pages/transaction-editor-page.tsx) | 下方「本机浏览器验收」 |
@@ -133,7 +134,7 @@ if (result.status === "confirmed") console.log(result.value.transactionId);
 
 ## 账本 Store 怎么用
 
-`LedgerProvider` 接收当前账本的 Repository。选中的账本名保存在本机偏好中，应用入口据此打开账本。`useLedgerApp()` 取得按 `book`、`meta`、`events`、`transactions`、`attachments` 和 `sync` 分组的接口。`useLedger()` 还订阅账本状态和待确认信息。编辑和删除交易都调用 `app.events.append()`，查询走 `app.transactions`。
+`LedgerProvider` 接收当前账本的 App。选中的账本名保存在本机偏好中，应用入口据此打开账本。`useLedgerApp()` 取得按 `book`、`meta`、`events`、`transactions`、`attachments` 和 `sync` 分组的接口。`useLedger()` 还订阅账本状态和待确认信息。编辑和删除交易都调用 `app.events.append()`，查询走 `app.transactions`。
 
 同步网址、用户名和密码复用 `usePreference` 的 Zustand persist，和界面语言一起保存在 `localStorage` 的 `cent-double:preferences` 项中。网址沿用按账本保存的 `roots`，用户名、密码保存在对应账本的 `syncCredentials`。输入凭据即保存，不需要先测试或同步；刷新、重新打开同步设置或切换账本时恢复对应值，清空字段也立即保存。旧偏好没有凭据字段时默认使用空配置，原网址继续保留。密码不做裁剪；这些本机配置不写入账本元数据或同步日志。
 
@@ -147,7 +148,7 @@ function LedgerStatus() {
 }
 ```
 
-`useTransactionPages(accountKey)` 首次查询最近 200 笔，虚拟列表接近末尾时续读。预览按 ID 读取，分析按所选范围查询，搜索按关键字查询。交易写入或同步后，Repository 更新查询版本。本页收到通知后重查交易，其他页面通过同账本的 `BroadcastChannel` 得到同样的通知。元数据保存则刷新分类读取，避免重查流水。切换账本或筛选时，查询只采用当前请求的结果。
+`useTransactionPages(accountKey)` 首次查询最近 200 笔，虚拟列表接近末尾时续读。预览按 ID 读取，分析按所选范围查询，搜索按关键字查询。交易写入或同步后，App 更新查询版本。本页收到通知后重查交易，其他页面通过同账本的 `BroadcastChannel` 得到同样的通知。元数据保存则刷新分类读取，避免重查流水。切换账本或筛选时，查询只采用当前请求的结果。
 
 `useBookMeta(type)` 订阅对应的元数据分类。分类的内容相同时保留原引用。账户、币种等共用格式从 `domain` 读取。小组件、分析视图、筛选和标签展示各自在前端 Store 定义格式，数据层只处理原始记录。
 
@@ -248,43 +249,36 @@ ctx.chart({
 
 写入和联网按本机、账本、小组件和源码分别保存授权。修改源码，包括版本号或网络来源后，需要对新版本重新勾选。此前从卡片授予的整份脚本权限也需要重新勾选。只读脚本直接运行，已有的读取声明可以省略。
 
-## Repository 内部接口
+## 账本 App 的写入事件
 
-一个实例对应一个账本。入口是 `createRepository(name)`，调用 `open()` 后可用 `save(change, expected?)` 写操作事件，用 `testConnection(config)` 测试连接，或用 `sync(config)` 同步。编辑或删除时将读取到的原交易作为 `expected` 传入，以检测同时修改。使用完调用 `close()`。
-
-`queryTransactions(query)` 从 IndexedDB 索引读取一页匹配的交易。下方示例可用于数据层用例。
+`App extends Events<AppEvents>` 每个实例管理一个账本。调用 `app.book.open()` 打开账本，使用完调用 `app.book.close()`。写入方法派发类型化请求，由 App 内的监听器调用 IndexedDB 或同步模块。调用方通过 Promise 获得完成结果或错误。编辑和删除时可传入原交易 `expected`，用于检测并发修改。
 
 ```ts
-import { createRepository } from "@/data";
+import { App } from "@/data";
 import type { TransactionAction } from "@/domain/transaction-action";
 import type { DavConfig } from "@/domain/webdav-config";
 
 async function saveAndSync(change: TransactionAction, config: DavConfig) {
-  const repository = createRepository("生活");
-  const unsubscribe = repository.subscribe(() => {
-    console.log(repository.getSnapshot().view.pendingCount);
+  const app = new App("生活");
+  const unsubscribe = app.on("change", (snapshot) => {
+    console.log(snapshot.view.pendingCount);
   });
   try {
-    await repository.open();
-    await repository.save(change);
-    await repository.sync(config);
+    await app.book.open();
+    await app.events.append(change);
+    await app.sync.run(config);
   } finally {
     unsubscribe();
-    repository.close();
+    app.book.close();
   }
 }
 ```
 
-Repository 用 `EventTarget` 发布 `change` 通知。账本 Store 使用 `useSyncExternalStore` 订阅快照。Repository 收到跨标签页的同账本变化后重读 IndexedDB。[React 外部 store 文档](https://react.dev/reference/react/useSyncExternalStore)
+`app.events.append()` 追加 `set` 或 `remove` 日志。IndexedDB 在同一事务中校验内容、保存日志和附件并更新投影。App 在写入提交后重读快照、更新交易查询版本并发布 `change`。同账本的其他标签页通过 `BroadcastChannel` 收到通知，再从各自的 IndexedDB 连接读取。账本 Store 通过 `useSyncExternalStore` 订阅快照。[React 外部 store 文档](https://react.dev/reference/react/useSyncExternalStore)
 
-Repository 的 `getMeta(type)` 返回以记录 key 为键的原始 JSON 对象。分类对应远端文件名的后缀，例如 `accounts` 对应 `meta-accounts`。分类 store 将保存校验传给 `repository.updateMeta(type, key, edit)`。回调读取同组的最新原始记录并返回新值，在同一个 IndexedDB 写事务内完成校验和写入。
+`app.meta.get(type)` 返回以记录 key 为键的原始 JSON 对象。分类对应远端文件名的后缀，例如 `accounts` 对应 `meta-accounts`。调用 `app.meta.save(type, key, edit)` 时，回调读取同组最新记录并返回新值，在同一个 IndexedDB 写事务内完成校验和写入。`app.meta.insertMissing()` 用于补齐默认记录，并返回写入数量。这两条路径刷新元数据快照，保留交易查询版本。
 
-请求日志通过 `repository.events` 的 `sync-log` 提供，`CustomEvent<RepositoryLog>.detail` 包含步骤、详情和级别。[账本 Store](../src/app/store/ledger.tsx)将这些日志转发到内存中的 Zustand store。写入及同步结果由各自的 Promise 返回。
-
-### Repository 内部两条路径
-
-- `save` 提交 `set` 或 `remove`。IndexedDB 在同一事务里校验、保存事件和重建投影。
-- `sync` 用 WebDAV 适配器调用 `syncBook(store, remote, log)`。每轮先列出并下载 `meta-*`，按记录 key 应用，文件版本与本机元数据一起提交。事件分块和元数据各自保存版本。同步核心通过 [本机账本接口](../src/data/storage/store.ts) 提交状态，通过 [远端接口](../src/data/sync/remote.ts) 列出、下载和写入文件。内存测试使用同一同步入口。
+`app.sync.run(config)` 通过 WebDAV 适配器调用 `syncBook(store, remote, log)`。每轮先列出并下载 `meta-*`，按记录 key 应用，文件版本与本机元数据一起提交。同步核心通过[本机账本接口](../src/data/storage/store.ts)提交状态，通过[远端接口](../src/data/sync/remote.ts)列出、下载和写入文件。`app.on("sync-log", listener)` 接收步骤、详情和级别，[账本 Store](../src/app/store/ledger.tsx)将日志转发到内存中的 Zustand store。
 
 改规则时先找规则归属，再改对应的用例。修改借贷规则只需打开账务文件和账务测试。修改请求头只需打开 WebDAV 适配器。跨文件的存储格式以[数据契约](transaction-data-model.md)为准，完整产品行为和验收编号在[需求文档](requirements.md)。
 
@@ -292,7 +286,7 @@ Repository 的 `getMeta(type)` 返回以记录 key 为键的原始 JSON 对象�
 
 | 命令 | 检查什么 |
 | --- | --- |
-| `pnpm test` | Repository、借贷校验、事件投影、分块同步、日期筛选、收支汇总和图表计算 |
+| `pnpm test` | 账本 App、借贷校验、事件投影、分块同步、日期筛选、收支汇总和图表计算 |
 | `pnpm check` | TypeScript 类型 |
 | `pnpm build` | 生产构建和 PWA 的离线资源 |
 

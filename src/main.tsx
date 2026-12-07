@@ -1,8 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { App } from "./app/app";
-import { createRepository } from "./data";
-import type { Repository } from "./data";
+import { AppView } from "./app/app";
+import { App } from "./data";
 import type { MetaRecords } from "./domain/meta-records";
 import { LedgerProvider } from "./app/store/ledger";
 import { usePreference } from "./app/store/preference";
@@ -10,8 +9,8 @@ import "./app/style.css";
 
 interface PageLedger {
   readonly meta: { get(type: string): Promise<MetaRecords> };
-  readonly transactions: Pick<Repository["transactions"], "get" | "query">;
-  readonly subscribe: Repository["subscribe"];
+  readonly transactions: Pick<App["transactions"], "get" | "query">;
+  readonly subscribe: App["subscribe"];
 }
 
 declare global {
@@ -21,12 +20,12 @@ declare global {
 }
 
 const root = createRoot(document.getElementById("root")!);
-let app: Repository | undefined;
+let app: App | undefined;
 
 function showBook(name: string) {
   const previous = app;
   if (previous?.book.get().name === name.trim()) return;
-  const current = createRepository(name);
+  const current = new App(name);
   app = current;
 
   async function read<T>(query: () => T | Promise<T>): Promise<T> {
@@ -53,7 +52,7 @@ function showBook(name: string) {
   root.render(
     <StrictMode>
       <LedgerProvider app={current}>
-        <App />
+        <AppView />
       </LedgerProvider>
     </StrictMode>,
   );
